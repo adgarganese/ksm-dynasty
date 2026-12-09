@@ -1,9 +1,8 @@
-/**
- * Browser Supabase client stub.
- * Wired in Phase 2 (auth). Do not call createBrowserClient until env is set.
- */
+import { createBrowserClient } from "@supabase/ssr";
+
+import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/env";
+import type { Database } from "@/lib/supabase/types";
+
 export function createClient() {
-  throw new Error(
-    "Supabase browser client is not wired yet. Complete Phase 2 auth setup and set NEXT_PUBLIC_SUPABASE_URL + NEXT_PUBLIC_SUPABASE_ANON_KEY.",
-  );
+  return createBrowserClient<Database>(getSupabaseUrl(), getSupabaseAnonKey());
 }

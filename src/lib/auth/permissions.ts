@@ -1,0 +1,30 @@
+import type { Profile, UserRole } from "@/lib/supabase/types";
+
+export function isCommissionerRole(role: UserRole | null | undefined) {
+  return role === "commissioner";
+}
+
+export function isApprovedMember(
+  profile: Pick<Profile, "role" | "team_id"> | null,
+) {
+  if (!profile) return false;
+  return Boolean(profile.team_id) || isCommissionerRole(profile.role);
+}
+
+export function canManageClaims(profile: Pick<Profile, "role"> | null) {
+  return isCommissionerRole(profile?.role);
+}
+
+export function canEditOwnTeamOnly(profile: Pick<Profile, "role"> | null) {
+  return profile?.role === "owner";
+}
+
+/** Server-side permission map from the build brief (Phase 2 subset). */
+export const phase2Permissions = {
+  viewLeague: (profile: Pick<Profile, "role" | "team_id"> | null) =>
+    isApprovedMember(profile),
+  submitTeamClaim: (profile: Pick<Profile, "role" | "team_id"> | null) =>
+    Boolean(profile) && !profile?.team_id,
+  approveTeamClaim: (profile: Pick<Profile, "role"> | null) =>
+    canManageClaims(profile),
+} as const;
