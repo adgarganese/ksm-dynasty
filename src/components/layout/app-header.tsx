@@ -1,0 +1,28 @@
+"use client";
+
+import { ThemeToggle } from "@/components/theme-toggle";
+
+type AppHeaderProps = {
+  title: string;
+  description?: string;
+};
+
+export function AppHeader({ title, description }: AppHeaderProps) {
+  return (
+    <header className="border-border bg-background/95 supports-backdrop-filter:bg-background/80 sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b px-4 backdrop-blur md:px-6">
+      <div className="min-w-0">
+        <h1 className="truncate text-base font-semibold tracking-tight md:text-lg">
+          {title}
+        </h1>
+        {description ? (
+          <p className="text-muted-foreground truncate text-xs md:text-sm">
+            {description}
+          </p>
+        ) : null}
+      </div>
+      <div className="flex items-center gap-1 md:hidden">
+        <ThemeToggle />
+      </div>
+    </header>
+  );
+}
