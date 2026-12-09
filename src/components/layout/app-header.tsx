@@ -1,13 +1,19 @@
 "use client";
 
+import { SignOutButton } from "@/components/auth/sign-out-button";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 type AppHeaderProps = {
   title: string;
   description?: string;
+  showSignOut?: boolean;
 };
 
-export function AppHeader({ title, description }: AppHeaderProps) {
+export function AppHeader({
+  title,
+  description,
+  showSignOut = true,
+}: AppHeaderProps) {
   return (
     <header className="border-border bg-background/95 supports-backdrop-filter:bg-background/80 sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b px-4 backdrop-blur md:px-6">
       <div className="min-w-0">
@@ -22,6 +28,7 @@ export function AppHeader({ title, description }: AppHeaderProps) {
       </div>
       <div className="flex items-center gap-1 md:hidden">
         <ThemeToggle />
+        {showSignOut ? <SignOutButton /> : null}
       </div>
     </header>
   );
