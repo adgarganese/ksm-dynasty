@@ -40,6 +40,12 @@ export default async function MorePage() {
           <h2 className="text-sm font-semibold">League</h2>
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="outline">
+              <Link href="/transactions">Transactions</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/draft-picks">Draft picks</Link>
+            </Button>
+            <Button asChild variant="outline">
               <Link href="/audit">Audit log</Link>
             </Button>
           </div>

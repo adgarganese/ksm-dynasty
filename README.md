@@ -2,7 +2,7 @@
 
 Salary-cap companion site for our 12-team Sleeper dynasty league. Sleeper stays the source of truth for rosters and trades; this site adds contracts, the $350 hard cap, dead cap, and commissioner tools.
 
-**Phase 5 status:** Commissioner tools part 1 — league settings, contract + dead-cap editor, rookie scale, contracts spreadsheet import (column mapping + dry run + baseline), AAV CSV upload, and audit log. Phase 4 Sleeper sync remains in place.
+**Phase 6 status:** Owner-facing core pages — league cap dashboard, team pages with 3-year outlook, players/free agents + bid helper, transactions log, and draft picks / rookie scale. Phases 1–5 (auth, rules, sync, commissioner tools) remain in place.
 
 ---
 
@@ -238,16 +238,52 @@ Until you confirm import, keep using seed/demo contracts only.
 
 ---
 
-## 6. Folder map
+## 6. How Andrew tests Phase 6 (core pages)
+
+### A. Unit tests
+
+```bash
+npm test
+```
+
+Includes rules, sync, import, and Phase 6 helpers (cap status, deadline, rookie pick display).
+
+### B. Core pages (local, with Phase 3 seed)
+
+1. Finish Phase 2–3 setup (migrations + `supabase/seed/phase3_local.sql`).
+2. Sign up / sign in, claim a seed team (`ownerone`…`ownertwelve`), get commissioner approval if needed.
+3. `npm run dev` → open [http://localhost:3000](http://localhost:3000).
+
+| Page | Path | What to check |
+| --- | --- | --- |
+| Dashboard | `/` | Sortable league cap table; status badges; last synced; recent txns (may be empty until sync) |
+| Teams | `/teams` | All 12 teams with cap bars → open one |
+| Team detail | `/teams/[id]` | Cap bar, roster table (sticky player col), 3-year outlook, picks, dead cap |
+| Players | `/players` | Search/filters; FA show AAV; bid helper shows max bid = your empty cap space |
+| Transactions | `/transactions` | Filters by team / type / season (empty until baseline + sync) |
+| Draft picks | `/draft-picks` | Team×season grid; rookie scale read-only (commissioner can edit via link) |
+
+Also under **More**: Transactions, Draft picks, Audit log.
+
+### C. Optional with live sync
+
+After Phase 5 import sets baseline and you run **Sync now**, confirm dashboard recent transactions and `/transactions` fill in, and team pages show live roster salaries.
+
+---
+
+## 7. Folder map
 
 ```
 src/
   app/
     api/cron/                    # Protected sync + players routes
     actions/                     # Auth, claims, sync, settings, contracts, import, AAV
+    (protected)/                 # Dashboard, teams, players, transactions, draft picks
     (protected)/commissioner/    # Settings, contracts, rookie scale, import, AAV, sync, claims
     (protected)/audit/           # Read-only audit log
+  components/league/             # Cap table, sticky tables, bid helper UI, outlook
   lib/
+    league/                      # Cap status, loaders, labels for core pages
     sleeper/                     # Typed Sleeper client
     sync/                        # League sync engine
     rules/                       # Pure salary-cap rules engine
@@ -262,7 +298,7 @@ vercel.json                      # Daily player DB cron
 
 ---
 
-## 7. Deploy
+## 8. Deploy
 
 Partial (workflow + vercel cron files). Full Vercel go-live checklist stays in the final deployment phase.
 
@@ -270,4 +306,4 @@ Partial (workflow + vercel cron files). Full Vercel go-live checklist stays in t
 
 ## Questions?
 
-If something fails, note the exact page, the command (if any), and the error text. Phase 6 builds the owner-facing cap dashboard, team pages, players list, and transactions log.
+If something fails, note the exact page, the command (if any), and the error text. Phase 7 builds the trade tool.
