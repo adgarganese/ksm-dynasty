@@ -150,37 +150,62 @@ export function TradePlanner(props: TradePlannerProps) {
     onTeamIdsChange(teamIds.filter((_, i) => i !== index));
   }
 
-  function addPlayer(fromTeamId: string, contractId: string) {
+  function togglePlayer(fromTeamId: string, contractId: string) {
     if (!canEdit) return;
-    const receivers = teamIds.filter((id) => id !== fromTeamId);
-    const toTeamId = receivers[0];
-    if (!toTeamId) return;
-    setAssets((prev) => [
-      ...prev,
-      {
-        key: newAssetKey(),
-        fromTeamId,
-        toTeamId,
-        contractId,
-      },
-    ]);
+    setAssets((prev) => {
+      const existing = prev.find((a) => a.contractId === contractId);
+      if (existing) return prev.filter((a) => a.key !== existing.key);
+      const receivers = teamIds.filter((id) => id !== fromTeamId);
+      const toTeamId = receivers[0];
+      if (!toTeamId) return prev;
+      return [
+        ...prev,
+        {
+          key: newAssetKey(),
+          fromTeamId,
+          toTeamId,
+          contractId,
+        },
+      ];
+    });
   }
 
-  function addPick(fromTeamId: string, draftPickId: string) {
+  function togglePick(fromTeamId: string, draftPickId: string) {
     if (!canEdit) return;
-    const receivers = teamIds.filter((id) => id !== fromTeamId);
-    const toTeamId = receivers[0];
-    if (!toTeamId) return;
-    setAssets((prev) => [
-      ...prev,
-      {
-        key: newAssetKey(),
-        fromTeamId,
-        toTeamId,
-        draftPickId,
-      },
-    ]);
+    setAssets((prev) => {
+      const existing = prev.find((a) => a.draftPickId === draftPickId);
+      if (existing) return prev.filter((a) => a.key !== existing.key);
+      const receivers = teamIds.filter((id) => id !== fromTeamId);
+      const toTeamId = receivers[0];
+      if (!toTeamId) return prev;
+      return [
+        ...prev,
+        {
+          key: newAssetKey(),
+          fromTeamId,
+          toTeamId,
+          draftPickId,
+        },
+      ];
+    });
   }
+
+  const outgoingSalaryByTeam = useMemo(() => {
+    const totals = new Map<string, { cents: number; players: number }>();
+    for (const id of teamIds) {
+      totals.set(id, { cents: 0, players: 0 });
+    }
+    for (const asset of assets) {
+      if (!asset.contractId) continue;
+      const contract = props.contracts.find((c) => c.id === asset.contractId);
+      if (!contract) continue;
+      const entry = totals.get(asset.fromTeamId) ?? { cents: 0, players: 0 };
+      entry.cents += contract.salaryCents;
+      entry.players += 1;
+      totals.set(asset.fromTeamId, entry);
+    }
+    return totals;
+  }, [assets, teamIds, props.contracts]);
 
   function updateAsset(key: string, patch: Partial<PlannerAsset>) {
     setAssets((prev) =>
@@ -312,6 +337,46 @@ export function TradePlanner(props: TradePlannerProps) {
         </div>
       </section>
 
+      {selectedTeams.length > 0 ? (
+        <section
+          aria-label="Outgoing salary by team"
+          className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+        >
+          {selectedTeams.map((team) => {
+            const outgoing = outgoingSalaryByTeam.get(team.id) ?? {
+              cents: 0,
+              players: 0,
+            };
+            return (
+              <div
+                key={`salary-${team.id}`}
+                className="border-border bg-card flex items-center gap-3 rounded-xl border px-4 py-3"
+              >
+                <TeamAvatar name={team.name} avatar={team.avatar} size="sm" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold">{team.name}</p>
+                  <p className="text-muted-foreground text-xs">
+                    {outgoing.players === 0
+                      ? "No players selected"
+                      : `${outgoing.players} player${outgoing.players === 1 ? "" : "s"} sending`}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-muted-foreground text-[10px] font-medium tracking-wide uppercase">
+                    Salary out
+                  </p>
+                  <Money
+                    cents={outgoing.cents}
+                    className="text-base"
+                    tone={outgoing.cents > 0 ? "default" : "muted"}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </section>
+      ) : null}
+
       <section className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
         {selectedTeams.map((team) => {
           const roster = props.contracts
@@ -333,7 +398,7 @@ export function TradePlanner(props: TradePlannerProps) {
                 <div>
                   <h3 className="text-sm font-semibold">{team.name}</h3>
                   <p className="text-muted-foreground text-xs">
-                    Tap a player or pick to send
+                    Tap to select or deselect
                   </p>
                 </div>
               </div>
@@ -344,11 +409,13 @@ export function TradePlanner(props: TradePlannerProps) {
                     <button
                       key={c.id}
                       type="button"
-                      disabled={!canEdit || used}
-                      onClick={() => addPlayer(team.id, c.id)}
+                      disabled={!canEdit}
+                      aria-pressed={used}
+                      onClick={() => togglePlayer(team.id, c.id)}
                       className={cn(
                         "hover:bg-muted/60 flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition-colors",
-                        used && "opacity-40",
+                        used &&
+                          "bg-accent/15 ring-accent/40 hover:bg-accent/20 ring-1",
                       )}
                     >
                       <PositionChip
@@ -385,11 +452,13 @@ export function TradePlanner(props: TradePlannerProps) {
                       <button
                         key={p.id}
                         type="button"
-                        disabled={!canEdit || used}
-                        onClick={() => addPick(team.id, p.id)}
+                        disabled={!canEdit}
+                        aria-pressed={used}
+                        onClick={() => togglePick(team.id, p.id)}
                         className={cn(
                           "hover:bg-muted/60 flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition-colors",
-                          used && "opacity-40",
+                          used &&
+                            "bg-accent/15 ring-accent/40 hover:bg-accent/20 ring-1",
                         )}
                       >
                         <span>
