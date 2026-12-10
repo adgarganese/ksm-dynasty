@@ -139,11 +139,25 @@ Architecture choices made while building. Prefer updating this file over asking 
 | Bottom tabs | 14px labels, taller bar, safe-area padding + content offset | Brief: nothing below 14px on mobile; thumb reach |
 | A11y | Skip link, `#main-content` landmarks, stronger muted contrast, sort/focus labels | WCAG AA pass for Phase 10 |
 
-## Deferred (later phases)
+## Phase 11 (deployment + go-live docs)
 
-- Vercel deploy + Gmail App Password go-live checklist (Phase 11)
+| Topic | Choice | Why |
+| --- | --- | --- |
+| Hosting | Vercel Hobby + private GitHub `adgarganese/ksm-dynasty` | Matches PlayRate pattern / locked preferences |
+| Docs home | `docs/DEPLOY.md` + `docs/GO_LIVE.md`; README points here | Brief §14.11 click-by-click; keep README from growing endlessly |
+| 15-min sync | GitHub Actions `.github/workflows/sync.yml` → `POST /api/cron/sync` with Bearer `CRON_SECRET` | Brief §2 / §6.4; Hobby cron cannot run every 15 min |
+| Daily players | Existing `vercel.json` cron `/api/cron/players` at `0 8 * * *` UTC | Brief daily player DB; Vercel injects Bearer when `CRON_SECRET` set |
+| Workflow hardening | Concurrency group, 5m job timeout, HTTP status + body in logs | Easier commissioner debugging without new infra |
+| Email cutover | Document `EMAIL_DRY_RUN` flip in go-live checklist | Phase 9 dry-run stays default until Andrew is ready |
+| Commissioner email | Checklist: swap `COMMISSIONER_EMAIL` to Andrew before go-live | Locked preference; `mrossi4099` was temporary |
+| Domain | Document optional custom domain; `*.vercel.app` OK until name chosen | Decisions: domain still TBD |
+| Prod DB | Dedicated Supabase; never run `phase3_local` seed | Avoid mixing fake seed with live contracts |
+
+## Deferred (after Phase 11)
+
 - Commissioner role transfer UI
 - Richer player search picker in contract editor
 - Trade UI beyond 3 teams
 - Automated cron for August 15 (manual Run is enough for v1); reminders already ride the 15-min sync
 - Optional: persist starting lineup in `league_settings` if the league ever changes it
+- Custom league domain + optional Resend swap when DNS is ready

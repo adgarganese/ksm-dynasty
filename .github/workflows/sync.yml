@@ -1,14 +1,27 @@
 name: Sleeper league sync
 
+# Calls the production app every 15 minutes so roster/transactions stay current
+# and the free Supabase project does not pause for inactivity.
+# Secrets required (repo Settings → Secrets and variables → Actions):
+#   SITE_URL     — production origin, no trailing slash (same as Vercel SITE_URL)
+#   CRON_SECRET  — must match Vercel env CRON_SECRET exactly
+
 on:
   schedule:
-    # Every 15 minutes (UTC). Keeps Supabase free tier from pausing.
+    # Every 15 minutes (UTC).
     - cron: "*/15 * * * *"
   workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sleeper-league-sync
+  cancel-in-progress: false
 
 jobs:
   sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Call protected sync route
         env:
@@ -18,10 +31,22 @@ jobs:
           set -euo pipefail
           if [ -z "${SITE_URL:-}" ] || [ -z "${CRON_SECRET:-}" ]; then
             echo "Missing SITE_URL or CRON_SECRET repository secrets."
+            echo "Add both under Settings → Secrets and variables → Actions."
             exit 1
           fi
           BASE="${SITE_URL%/}"
-          curl -fsS -X POST \
+          URL="${BASE}/api/cron/sync"
+          echo "POST ${URL}"
+          # -f fails on HTTP >= 400; -S shows errors; capture body for logs
+          HTTP_CODE=$(curl -sS -o /tmp/ksm-sync-body.json -w "%{http_code}" -X POST \
             -H "Authorization: Bearer ${CRON_SECRET}" \
             -H "Content-Type: application/json" \
-            "${BASE}/api/cron/sync"
+            --max-time 90 \
+            "${URL}")
+          echo "HTTP ${HTTP_CODE}"
+          head -c 4000 /tmp/ksm-sync-body.json || true
+          echo
+          if [ "${HTTP_CODE}" -lt 200 ] || [ "${HTTP_CODE}" -ge 300 ]; then
+            echo "Sync cron failed with HTTP ${HTTP_CODE}"
+            exit 1
+          fi
