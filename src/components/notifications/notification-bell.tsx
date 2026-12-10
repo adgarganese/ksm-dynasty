@@ -156,7 +156,7 @@ export function NotificationBell() {
                   <p className="text-sm font-medium leading-snug">
                     {item.title}
                   </p>
-                  <span className="text-muted-foreground shrink-0 text-[11px] tabular-nums">
+                  <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
                     {relativeTime(item.created_at)}
                   </span>
                 </div>

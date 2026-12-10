@@ -28,7 +28,7 @@ export default async function ExpiringPage() {
         title="Expiring contracts"
         description={`Re-sign or release before the deadline · ${data.upcomingSeason} season`}
       />
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:p-6">
+      <main id="main-content" className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:p-6">
         {data.deadline ? (
           <DeadlineBanner
             daysRemaining={data.deadline.daysRemaining}

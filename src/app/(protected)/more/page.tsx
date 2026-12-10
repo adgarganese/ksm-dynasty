@@ -23,7 +23,7 @@ export default async function MorePage() {
         title="More"
         description="Rules, settings, and commissioner tools"
       />
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 md:p-6">
+      <main id="main-content" className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 md:p-6">
         <section className="border-border bg-card space-y-3 rounded-xl border p-5">
           <h2 className="text-sm font-semibold">Account</h2>
           <p className="text-muted-foreground text-sm">
@@ -64,23 +64,26 @@ export default async function MorePage() {
 
         <section className="border-border bg-card space-y-3 rounded-xl border p-5">
           <h2 className="text-sm font-semibold">League</h2>
-            <div className="flex flex-wrap gap-2">
-              <Button asChild variant="outline">
-                <Link href="/expiring">Expiring contracts</Link>
-              </Button>
-              <Button asChild variant="outline">
-                <Link href="/trades">Trades</Link>
-              </Button>
-              <Button asChild variant="outline">
-                <Link href="/transactions">Transactions</Link>
-              </Button>
-              <Button asChild variant="outline">
-                <Link href="/draft-picks">Draft picks</Link>
-              </Button>
-              <Button asChild variant="outline">
-                <Link href="/audit">Audit log</Link>
-              </Button>
-            </div>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild>
+              <Link href="/rules">League rules</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/expiring">Expiring contracts</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/trades">Trades</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/transactions">Transactions</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/draft-picks">Draft picks</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/audit">Audit log</Link>
+            </Button>
+          </div>
         </section>
 
         {profile?.role === "commissioner" ? (
@@ -126,13 +129,7 @@ export default async function MorePage() {
               </Button>
             </div>
           </section>
-        ) : (
-          <section className="border-border bg-card rounded-xl border p-5">
-            <p className="text-muted-foreground text-sm">
-              League rules and more tools will appear here as later phases ship.
-            </p>
-          </section>
-        )}
+        ) : null}
       </main>
     </>
   );

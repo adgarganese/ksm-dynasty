@@ -59,7 +59,7 @@ export default async function DraftPicksPage() {
         title="Draft picks"
         description="3-season pick grid and rookie scale"
       />
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 p-4 md:p-6">
+      <main id="main-content" className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 p-4 md:p-6">
         <div className="flex flex-wrap justify-end gap-2">
           {isCommissionerRole(profile?.role) ? (
             <Button asChild size="sm">

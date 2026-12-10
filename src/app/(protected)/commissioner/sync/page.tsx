@@ -41,7 +41,7 @@ export default async function CommissionerSyncPage() {
         title="Sleeper sync"
         description="Manual sync and run history"
       />
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 md:p-6">
+      <main id="main-content" className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 md:p-6">
         <section className="border-border bg-card space-y-4 rounded-xl border p-5">
           <div className="flex items-start justify-between gap-3">
             <div>

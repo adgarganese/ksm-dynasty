@@ -54,7 +54,7 @@ export default async function TradeScenarioPage({
         title={bundle.scenario.title?.trim() || "Trade scenario"}
         description="Saved trade — edit, share, or submit for commissioner review"
       />
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:p-6">
+      <main id="main-content" className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:p-6">
         <TradePlanner {...plannerProps} />
       </main>
     </>

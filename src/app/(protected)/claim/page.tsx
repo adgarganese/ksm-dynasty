@@ -39,7 +39,7 @@ export default async function ClaimPage() {
         title="Claim your team"
         description="Link your account to your Sleeper team"
       />
-      <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-6 p-4 md:p-6">
+      <main id="main-content" className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-6 p-4 md:p-6">
         <section className="border-border bg-card space-y-4 rounded-xl border p-5">
           <div>
             <h2 className="text-lg font-semibold tracking-tight">

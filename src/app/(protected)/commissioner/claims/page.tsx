@@ -52,7 +52,7 @@ export default async function CommissionerClaimsPage() {
         title="Team claims"
         description="Approve owners linking Sleeper usernames to teams"
       />
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 p-4 md:p-6">
+      <main id="main-content" className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 p-4 md:p-6">
         <section className="space-y-3">
           <h2 className="text-sm font-semibold tracking-wide uppercase">
             Pending ({pending.length})

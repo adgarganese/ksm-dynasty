@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ShieldCheck } from "lucide-react";
+import { BookOpen, ShieldCheck } from "lucide-react";
 
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -64,11 +64,28 @@ export function AppSidebar({
           );
         })}
 
+        {isApproved ? (
+          <Link
+            href="/rules"
+            className={cn(
+              "mt-2 flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+              "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
+              pathname.startsWith("/rules")
+                ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                : "text-sidebar-foreground/80 hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground",
+            )}
+            aria-current={pathname.startsWith("/rules") ? "page" : undefined}
+          >
+            <BookOpen className="size-4 shrink-0" aria-hidden="true" />
+            <span>League rules</span>
+          </Link>
+        ) : null}
+
         {role === "commissioner" ? (
           <Link
             href="/commissioner/claims"
             className={cn(
-              "mt-2 flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+              "mt-1 flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
               "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
               pathname.startsWith("/commissioner/claims")
                 ? "bg-sidebar-accent text-sidebar-accent-foreground"

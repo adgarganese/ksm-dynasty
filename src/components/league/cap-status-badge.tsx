@@ -32,10 +32,15 @@ export function CapStatusBadge({
 }) {
   const kind = capStatusKind({ overCap, capSpaceCents });
   const Icon = icons[kind];
+  const label = capStatusLabel(kind);
   return (
-    <Badge className={cn(styles[kind], className)} variant="outline">
+    <Badge
+      className={cn(styles[kind], className)}
+      variant="outline"
+      aria-label={`Cap status: ${label}`}
+    >
       <Icon aria-hidden data-icon="inline-start" />
-      {capStatusLabel(kind)}
+      {label}
     </Badge>
   );
 }

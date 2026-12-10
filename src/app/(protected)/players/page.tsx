@@ -127,7 +127,7 @@ export default async function PlayersPage() {
         title="Players"
         description="Search rostered players and free agents"
       />
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:p-6">
+      <main id="main-content" className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:p-6">
         <PlayersBrowser
           rows={rows}
           bidHelper={bidHelper}
