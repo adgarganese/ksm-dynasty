@@ -11,6 +11,10 @@ import {
   teamCapSnapshot,
   threeYearOutlook,
 } from "@/lib/rules";
+import {
+  fetchAllAavForSeason,
+  fetchAllBrowserPlayers,
+} from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
 import type { PlayerPosition } from "@/lib/supabase/types";
 
@@ -23,27 +27,21 @@ export default async function PlayersPage() {
   const ctx = await loadLeagueContext();
   const supabase = await createClient();
 
-  const [{ data: players }, { data: aavRows }] = await Promise.all([
-    supabase
-      .from("players")
-      .select("id, full_name, position, nfl_team, status")
-      .order("full_name")
-      .limit(4000),
-    supabase
-      .from("aav_values")
-      .select("player_id, value_cents")
-      .eq("season", ctx.currentSeason),
+  // PostgREST caps each response (~1000); page until the full catalog is loaded.
+  const [players, aavRows] = await Promise.all([
+    fetchAllBrowserPlayers(supabase),
+    fetchAllAavForSeason(supabase, ctx.currentSeason),
   ]);
 
   const aavByPlayer = new Map(
-    (aavRows ?? []).map((r) => [r.player_id, r.value_cents]),
+    aavRows.map((r) => [r.player_id, r.value_cents]),
   );
   const teamById = new Map(ctx.teams.map((t) => [t.id, t]));
   const activeByPlayer = new Map(
     ctx.contracts.map((c) => [c.player_id, c] as const),
   );
 
-  const rows = (players ?? []).map((p) => {
+  const rows = players.map((p) => {
     const contract = activeByPlayer.get(p.id);
     const team = contract ? teamById.get(contract.team_id) : null;
     const year = contract
