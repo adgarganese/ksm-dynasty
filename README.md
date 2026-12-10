@@ -38,7 +38,7 @@ Salary-cap companion site for our 12-team Sleeper dynasty league. Sleeper stays 
    cp .env.example .env.local
    ```
 
-5. Fill in Supabase values (sections 2–3 below). Keep `COMMISSIONER_EMAIL=mrossi4099@gmail.com`.
+5. Fill in Supabase values (sections 2–3 below). For local testing without the bootstrap inbox, set `COMMISSIONER_EMAIL=garganese187@gmail.com` (or a comma list with the bootstrap email). Production go-live still switches to Andrew’s real commissioner email later.
 6. Set `CRON_SECRET` to a long random string (password manager is fine).
 7. Optionally set `SLEEPER_LEAGUE_ID` when you are ready to hit the real league.
 8. Start the dev server:
@@ -80,7 +80,7 @@ Useful scripts:
    - **anon public** key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - **service_role** key → `SUPABASE_SERVICE_ROLE_KEY`  
      Treat service_role like a root password. Never paste it into client code or commit it.
-8. Leave `COMMISSIONER_EMAIL` as `mrossi4099@gmail.com`.
+8. Set `COMMISSIONER_EMAIL` to the account you will sign in with for local commissioner testing (e.g. `garganese187@gmail.com`). Restart the dev server and sign in again so the profile promotes. Leave `EMAIL_DRY_RUN=true` unless you are intentionally sending mail.
 9. Set `SITE_URL=http://localhost:3000` for local testing.
 10. `SLEEPER_LEAGUE_ID` can stay blank for local demo claims. Add it when you are ready to sync the live league.
 

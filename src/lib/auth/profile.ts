@@ -1,4 +1,4 @@
-import { getCommissionerEmail } from "@/lib/env";
+import { isCommissionerEmail } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/supabase/types";
@@ -18,8 +18,7 @@ export async function ensureProfileForUser(user: {
   }
 
   const admin = createAdminClient();
-  const commissionerEmail = getCommissionerEmail();
-  const shouldBeCommissioner = email === commissionerEmail;
+  const shouldBeCommissioner = isCommissionerEmail(email);
   const displayName =
     typeof user.user_metadata?.display_name === "string"
       ? user.user_metadata.display_name

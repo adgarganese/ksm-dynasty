@@ -27,7 +27,7 @@ You need values you control. Do **not** invent placeholders as real secrets.
 1. **Supabase** project URL, anon key, service role key (or create a new production project in §1).
 2. A long random **`CRON_SECRET`** (password manager → generate 32+ characters). Use the **same** value in Vercel and GitHub Actions.
 3. **`SLEEPER_LEAGUE_ID`** when you are ready for the live league (also editable later under commissioner settings).
-4. **`COMMISSIONER_EMAIL`** — for go-live this should be **Andrew’s real email** (see [GO_LIVE.md](./GO_LIVE.md)). Local/dev may still use `mrossi4099@gmail.com`.
+4. **`COMMISSIONER_EMAIL`** — for go-live this should be **Andrew’s real email** (see [GO_LIVE.md](./GO_LIVE.md)). Local/dev may override to the tester account (e.g. `garganese187@gmail.com`) or a comma-separated list; never leave a tester email in Vercel Production.
 5. Optional until emails matter: league **Gmail** address + **App Password**.
 6. Optional: custom **domain** name (still TBD — Vercel `*.vercel.app` URL works until then).
 
