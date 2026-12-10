@@ -1,12 +1,14 @@
 "use client";
 
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 type AppHeaderProps = {
   title: string;
   description?: string;
   showSignOut?: boolean;
+  showNotifications?: boolean;
   /** e.g. "Synced 12 minutes ago" from LastSyncedLabel */
   trailing?: React.ReactNode;
 };
@@ -15,6 +17,7 @@ export function AppHeader({
   title,
   description,
   showSignOut = true,
+  showNotifications = true,
   trailing,
 }: AppHeaderProps) {
   return (
@@ -31,6 +34,7 @@ export function AppHeader({
       </div>
       <div className="flex items-center gap-2">
         {trailing}
+        {showNotifications ? <NotificationBell /> : null}
         <div className="flex items-center gap-1 md:hidden">
           <ThemeToggle />
           {showSignOut ? <SignOutButton /> : null}

@@ -16,6 +16,8 @@ export type SyncCounts = {
   discrepanciesCreated?: number;
   violationsOpened?: number;
   violationsResolved?: number;
+  notificationsCreated?: number;
+  remindersSent?: number;
   contractsReleased?: number;
   contractsCreated?: number;
   contractsMoved?: number;

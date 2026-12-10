@@ -3,8 +3,11 @@ export const instant = false;
 import Link from "next/link";
 
 import { AppHeader } from "@/components/layout/app-header";
+import { EmailPreferencesForm } from "@/components/notifications/email-preferences-form";
 import { Button } from "@/components/ui/button";
 import { getCurrentProfile } from "@/lib/auth/profile";
+import { getEmailTransportMode } from "@/lib/email";
+import { isCommissionerRole } from "@/lib/auth/permissions";
 
 export const metadata = {
   title: "More",
@@ -12,6 +15,7 @@ export const metadata = {
 
 export default async function MorePage() {
   const profile = await getCurrentProfile();
+  const emailMode = getEmailTransportMode();
 
   return (
     <>
@@ -35,6 +39,28 @@ export default async function MorePage() {
             </Button>
           ) : null}
         </section>
+
+        {profile ? (
+          <section className="border-border bg-card space-y-3 rounded-xl border p-5">
+            <h2 className="text-sm font-semibold">Email notifications</h2>
+            <p className="text-muted-foreground text-xs">
+              Outbound mail mode:{" "}
+              <span className="text-foreground font-medium tabular-nums">
+                {emailMode === "dry_run" ? "dry-run (logged only)" : "Gmail"}
+              </span>
+              . Set <code className="text-foreground">GMAIL_USER</code> +{" "}
+              <code className="text-foreground">GMAIL_APP_PASSWORD</code> and
+              turn off <code className="text-foreground">EMAIL_DRY_RUN</code> to
+              send for real.
+            </p>
+            <EmailPreferencesForm
+              emailTrades={profile.email_trades ?? true}
+              emailExpiring={profile.email_expiring ?? true}
+              emailDiscrepancies={profile.email_discrepancies ?? true}
+              isCommissioner={isCommissionerRole(profile.role)}
+            />
+          </section>
+        ) : null}
 
         <section className="border-border bg-card space-y-3 rounded-xl border p-5">
           <h2 className="text-sm font-semibold">League</h2>
@@ -61,8 +87,8 @@ export default async function MorePage() {
           <section className="border-border bg-card space-y-3 rounded-xl border p-5">
             <h2 className="text-sm font-semibold">Commissioner</h2>
             <p className="text-muted-foreground text-sm">
-              Settings, contracts, imports, sync, claims, trade review, Start New
-              League Year, and August 15 processing.
+              Settings, contracts, imports, sync, claims, violations, trade
+              review, Start New League Year, and August 15 processing.
             </p>
             <div className="flex flex-wrap gap-2">
               <Button asChild>
@@ -79,6 +105,9 @@ export default async function MorePage() {
               </Button>
               <Button asChild variant="outline">
                 <Link href="/commissioner/aav">AAV upload</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/commissioner/violations">Violations</Link>
               </Button>
               <Button asChild variant="outline">
                 <Link href="/commissioner/league-year">Start new league year</Link>

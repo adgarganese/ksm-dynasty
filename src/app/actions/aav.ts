@@ -153,7 +153,38 @@ export async function confirmAavImportAction(args: {
     reason: reason.data,
   });
 
+  // Notify owners who already have pending expiring decisions.
+  const { data: pending } = await auth.supabase
+    .from("contracts")
+    .select("team_id")
+    .eq("status", "pending_expiring");
+  const pendingTeamIds = [
+    ...new Set((pending ?? []).map((c) => c.team_id)),
+  ];
+  if (pendingTeamIds.length) {
+    const { deliverNotifications, listOwnerIdsForTeams } = await import(
+      "@/lib/notifications"
+    );
+    const owners = await listOwnerIdsForTeams(pendingTeamIds);
+    if (owners.length) {
+      await deliverNotifications(
+        owners.map((o) => ({
+          userId: o.id,
+          kind: "expiring_aav_ready" as const,
+          title: "AAV values ready for expiring contracts",
+          body: `FantasyPros AAV for ${season.data} is uploaded. Review re-sign / release choices before August 15.`,
+          href: "/expiring",
+          payload: {
+            season: season.data,
+            upload_id: upload.id,
+          },
+        })),
+      );
+    }
+  }
+
   revalidatePath("/commissioner/aav");
+  revalidatePath("/expiring");
   revalidatePath("/more");
 
   return {

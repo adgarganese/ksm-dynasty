@@ -6,6 +6,7 @@ import { z } from "zod";
 import { writeAuditLog } from "@/lib/audit/write";
 import { requireCommissioner } from "@/lib/auth/require-commissioner";
 import type { AcquisitionType, ContractStatus, Json } from "@/lib/supabase/types";
+import { recomputeViolationsForCurrentSeason } from "@/lib/sync/violations";
 
 export type ContractActionState = {
   error?: string;
@@ -43,9 +44,22 @@ const upsertSchema = z.object({
 
 function revalidateContractPaths() {
   revalidatePath("/commissioner/contracts");
+  revalidatePath("/commissioner/violations");
   revalidatePath("/more");
   revalidatePath("/teams");
   revalidatePath("/");
+}
+
+async function afterCapChangingWrite() {
+  try {
+    await recomputeViolationsForCurrentSeason();
+  } catch (err) {
+    console.error(
+      "[violations] recompute after commissioner edit failed",
+      err instanceof Error ? err.message : err,
+    );
+  }
+  revalidateContractPaths();
 }
 
 export async function upsertContractAction(
@@ -123,7 +137,7 @@ export async function upsertContractAction(
       reason: data.reason,
     });
 
-    revalidateContractPaths();
+    await afterCapChangingWrite();
     return { success: "Contract updated." };
   }
 
@@ -150,7 +164,7 @@ export async function upsertContractAction(
     reason: data.reason,
   });
 
-  revalidateContractPaths();
+  await afterCapChangingWrite();
   return { success: "Contract created." };
 }
 
@@ -197,7 +211,7 @@ export async function endContractAction(
     reason: reason.data,
   });
 
-  revalidateContractPaths();
+  await afterCapChangingWrite();
   return { success: "Contract ended (released)." };
 }
 
@@ -265,7 +279,7 @@ export async function upsertDeadCapAction(
       afterValue: after as unknown as Json,
       reason: data.reason,
     });
-    revalidateContractPaths();
+    await afterCapChangingWrite();
     return { success: "Dead cap updated." };
   }
 
@@ -286,7 +300,7 @@ export async function upsertDeadCapAction(
     afterValue: created as unknown as Json,
     reason: data.reason,
   });
-  revalidateContractPaths();
+  await afterCapChangingWrite();
   return { success: "Dead cap added." };
 }
 
@@ -324,7 +338,7 @@ export async function deleteDeadCapAction(
     reason: reason.data,
   });
 
-  revalidateContractPaths();
+  await afterCapChangingWrite();
   return { success: "Dead cap removed." };
 }
 

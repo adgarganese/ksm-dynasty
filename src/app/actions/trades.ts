@@ -11,7 +11,6 @@ import {
 } from "@/lib/auth/permissions";
 import { requireCommissioner } from "@/lib/auth/require-commissioner";
 import { requireApprovedMember } from "@/lib/auth/require-member";
-import { createAdminClient } from "@/lib/supabase/admin";
 import {
   TRADE_UI_MAX_TEAMS,
   TRADE_UI_MIN_TEAMS,
@@ -311,20 +310,18 @@ export async function submitTradeForReviewAction(
     return { error: error?.message ?? "Failed to submit for review." };
   }
 
-  // Notify commissioner (email/bell UI is Phase 9; rows land now).
-  const admin = createAdminClient();
-  const { data: commissioners } = await admin
-    .from("profiles")
-    .select("id")
-    .eq("role", "commissioner");
-  if (commissioners?.length) {
-    await admin.from("notifications").insert(
-      commissioners.map((c) => ({
-        user_id: c.id,
-        kind: "trade_review_submitted",
+  const { deliverNotifications, listCommissionerIds } = await import(
+    "@/lib/notifications"
+  );
+  const commissionerIds = await listCommissionerIds();
+  if (commissionerIds.length) {
+    await deliverNotifications(
+      commissionerIds.map((userId) => ({
+        userId,
+        kind: "trade_review_submitted" as const,
         title: "Trade submitted for cap review",
         body: scenario.title?.trim() || "Untitled trade scenario",
-        href: `/commissioner/trades`,
+        href: "/commissioner/trades",
         payload: { scenario_id: scenarioId, review_id: review.id },
       })),
     );
@@ -408,25 +405,27 @@ export async function resolveTradeReviewAction(
     reason: parsed.data.note?.trim() || `Marked ${parsed.data.status}`,
   });
 
-  const admin = createAdminClient();
-  const { data: owners } = await admin
-    .from("profiles")
-    .select("id, team_id")
-    .in("team_id", scenario.team_ids);
-
+  const { deliverNotifications, listOwnerIdsForTeams } = await import(
+    "@/lib/notifications"
+  );
+  const owners = await listOwnerIdsForTeams(scenario.team_ids);
   const recipientIds = new Set<string>();
-  for (const owner of owners ?? []) {
-    if (owner.id) recipientIds.add(owner.id);
+  for (const owner of owners) {
+    recipientIds.add(owner.id);
   }
   recipientIds.add(existing.submitted_by);
 
   if (recipientIds.size) {
     const label =
       parsed.data.status === "approved" ? "approved" : "flagged";
-    await admin.from("notifications").insert(
+    const kind =
+      parsed.data.status === "approved"
+        ? ("trade_review_approved" as const)
+        : ("trade_review_flagged" as const);
+    await deliverNotifications(
       [...recipientIds].map((userId) => ({
-        user_id: userId,
-        kind: `trade_review_${parsed.data.status}`,
+        userId,
+        kind,
         title: `Trade ${label}`,
         body:
           parsed.data.note?.trim() ||

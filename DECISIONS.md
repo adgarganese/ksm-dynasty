@@ -64,7 +64,7 @@ Architecture choices made while building. Prefer updating this file over asking 
 | Rookie drafts | `source_transaction_id = draft:{draft_id}:{pick_no}`; skip if scale unset → discrepancy | Idempotent; scale editable in Phase 5 |
 | Cron auth | `Authorization: Bearer CRON_SECRET` or `x-cron-secret`; `/api/cron/*` public in proxy | GitHub Actions + Vercel cron cannot use user cookies |
 | Schedulers | GitHub Actions every 15 min → `/api/cron/sync`; Vercel daily cron → `/api/cron/players` | Brief §2 / §6.4 (Hobby daily limit) |
-| Violations | Recomputed after sync into `violations` rows; **no email yet** | Notifications are Phase 9 |
+| Violations | Recomputed after sync into `violations` rows; emails + bell in Phase 9 | Open/resolve once each |
 | Sync UI | Commissioner `/commissioner/sync` + header “Last synced” | Brief Sync now + history |
 
 ## Phase 5 (commissioner tools part 1)
@@ -101,7 +101,7 @@ Architecture choices made while building. Prefer updating this file over asking 
 | Draft picks | Saved as `trade_scenario_assets.draft_pick_id`; show rookie salary/range; ownership move helper in rules | Brief §9.3; picks do not change current cap until drafted |
 | Save / share | `trade_scenarios.share_token` → `/trades/s/[token]` for any approved member | Brief save/share |
 | Submit / review | One pending `trade_reviews` row per scenario; commissioner Approve/Flag with note | Brief §9.3 / §9.9 |
-| Notifications | Insert `notifications` rows via service role on submit/resolve; **no email / bell UI yet** | Phase 9 owns delivery UX |
+| Notifications | Deliver via shared `deliverNotifications` (in-app + email) | Phase 9 owns transport |
 | Does not execute | Planner never writes Sleeper; copy reminds owners to complete in Sleeper after approval | Brief §5.7 / out of scope |
 
 ## Phase 8 (expiring contracts + league year)
@@ -113,13 +113,27 @@ Architecture choices made while building. Prefer updating this file over asking 
 | Projected cap | Treat pending as re-sign at AAV (or $1); releases omitted | Matches Aug 15 auto path owners see coming |
 | New league year writes | Service-role admin after commissioner check | Multi-table transaction-like sequence + RLS insert limits on decisions |
 | Sleeper rollover | Auto-find via `previous_league_id` on owner leagues; manual override required field | Brief §6.3; local seed may leave ID blank |
-| August 15 | Commissioner Preview + Run (type RUN); in-app notifications only | Email / bell UI is Phase 9 |
+| August 15 | Commissioner Preview + Run (type RUN); deliverNotifications for results | Email dry-run until Gmail set |
 | Old contracts | Re-sign → `expired` + new `aav_resign`; release → `released` | Keeps history; unique source id `aav_resign:{oldId}:{season}` |
+
+## Phase 9 (notifications + violations)
+
+| Topic | Choice | Why |
+| --- | --- | --- |
+| Email transport | `sendEmail()` via Nodemailer + Gmail App Password; **dry-run** when creds missing or `EMAIL_DRY_RUN=true` | Brief §2 / §11; test without real Gmail |
+| Delivery helper | `deliverNotifications` inserts row then optionally emails; sets `email_sent_at` | One path for sync, trades, expiring, violations |
+| Prefs | `profiles.email_trades` / `email_expiring` / `email_discrepancies` (default true) | Brief: non-essential opt-out; violations always on |
+| Violations | Notify owner + commissioner once on open and once on resolve; recompute after commissioner contract/dead-cap edits | Brief §5.9 |
+| Discrepancies | At most one commissioner email per sync when `created > 0` | Brief §11 batching |
+| Reminders | 7-day and 1-day August 15 reminders from the 15-min sync; de-dupe by kind + `deadline_year` | Brief §11; no extra cron |
+| Bell UI | Header bell + sheet; mark read / mark all | Brief §11 |
+| Violations page | `/commissioner/violations` open + recent resolved | Brief §9.9 |
 
 ## Deferred (later phases)
 
-- Notifications bell/email delivery UX, Vercel deploy polish
+- Rules page, polish, accessibility / mobile pass (Phase 10)
+- Vercel deploy + Gmail App Password go-live checklist (Phase 11)
 - Commissioner role transfer UI
 - Richer player search picker in contract editor
 - Trade UI beyond 3 teams
-- Automated cron for August 15 (manual Run is enough for v1)
+- Automated cron for August 15 (manual Run is enough for v1); reminders already ride the 15-min sync
