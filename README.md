@@ -2,7 +2,7 @@
 
 Salary-cap companion site for our 12-team Sleeper dynasty league. Sleeper stays the source of truth for rosters and trades; this site adds contracts, the $350 hard cap, dead cap, and commissioner tools.
 
-**Phase 10 status:** League rules page (live from settings), UI polish, WCAG AA accessibility pass, and mobile pass (sticky tables + bottom tabs). Phases 1–9 remain in place.
+**Phase 11 status:** Production deploy docs, GitHub Actions 15-minute sync cron, Vercel daily player-DB cron notes, and go-live checklist. Phases 1–10 remain in place.
 
 ---
 
@@ -177,6 +177,8 @@ curl -X POST http://localhost:3000/api/cron/players \
 
 ### D. GitHub Actions (every 15 minutes) — after the site is on Vercel
 
+Full steps: [docs/DEPLOY.md](docs/DEPLOY.md) §3.
+
 1. Deploy to Vercel with the same env vars (`CRON_SECRET`, `SUPABASE_*`, `SLEEPER_LEAGUE_ID`, `SITE_URL=https://your-app.vercel.app`).
 2. In the GitHub repo → **Settings → Secrets and variables → Actions**, add:
    - `SITE_URL` = your Vercel URL (no trailing slash)
@@ -186,7 +188,9 @@ curl -X POST http://localhost:3000/api/cron/players \
 
 ### E. Vercel daily player cron
 
-`vercel.json` schedules `GET/POST /api/cron/players` at `0 8 * * *` UTC (3:00 AM America/New_York during EST). Vercel sends `Authorization: Bearer $CRON_SECRET` when `CRON_SECRET` is set in the project env.
+Full steps: [docs/DEPLOY.md](docs/DEPLOY.md) §4.
+
+`vercel.json` schedules `GET/POST /api/cron/players` at `0 8 * * *` UTC (3:00 AM America/New_York during EST; 4:00 AM during EDT). Vercel sends `Authorization: Bearer $CRON_SECRET` when `CRON_SECRET` is set in the project env.
 
 ---
 
@@ -415,19 +419,63 @@ src/
     audit/                       # Audit log writer
 supabase/
   migrations/                    # SQL migrations (run in order)
-  seed/phase3_local.sql
-.github/workflows/sync.yml
-vercel.json                      # Daily player DB cron
+  seed/phase3_local.sql          # Local/fake only — never on production
+docs/
+  DEPLOY.md                      # Vercel + env + crons + Gmail
+  GO_LIVE.md                     # Real-league cutover checklist
+.github/workflows/sync.yml       # Every 15 min → /api/cron/sync
+vercel.json                      # Daily → /api/cron/players
 ```
 
 ---
 
-## 12. Deploy
+## 12. Deploy and go-live (Phase 11)
 
-Partial (workflow + vercel cron files). Full Vercel go-live checklist stays in the final deployment phase.
+Full click-by-click guides live under `docs/`:
+
+| Doc | What’s in it |
+| --- | --- |
+| [docs/DEPLOY.md](docs/DEPLOY.md) | Vercel import, production env vars, Supabase prod + migrations, GitHub Actions sync, Vercel daily player cron, Gmail App Password, domain notes |
+| [docs/GO_LIVE.md](docs/GO_LIVE.md) | Checklist: commissioner email swap, secrets, first import, rookie scale, `EMAIL_DRY_RUN` off, invite owners, smoke tests |
+
+### Quick pointers
+
+1. Deploy `main` to Vercel; set every variable from `.env.example` (use Andrew’s email for `COMMISSIONER_EMAIL` in production).
+2. Run the three SQL migrations on the **production** Supabase project (never the local seed).
+3. GitHub Actions secrets: `SITE_URL` + `CRON_SECRET` (same secret as Vercel). Workflow: `.github/workflows/sync.yml` → `POST /api/cron/sync` every 15 minutes.
+4. `vercel.json` schedules `/api/cron/players` daily at `0 8 * * *` UTC. Vercel sends `Authorization: Bearer $CRON_SECRET` when that env var is set.
+5. Keep `EMAIL_DRY_RUN=true` until the go-live checklist says to flip it off.
+
+### How Andrew tests Phase 11
+
+1. Merge this PR (or deploy the branch preview if you prefer a dry run).
+2. Follow **docs/DEPLOY.md** through first deploy + one manual Actions sync.
+3. Walk **docs/GO_LIVE.md** when ready for the real league (import → verify → invite). You do **not** need to finish go-live the same day as the merge.
+
+---
+
+## 13. Common commissioner tasks
+
+| Task | Where |
+| --- | --- |
+| Sync Sleeper now / see history | More → Sleeper sync |
+| Approve team claims | More → Team claims |
+| Edit a salary / dead cap | More → Contract editor (note required) |
+| Import existing contracts CSV | More → Import contracts (dry run → confirm + baseline) |
+| Upload FantasyPros AAV CSV | More → AAV upload |
+| Edit rookie scale | More → Rookie scale |
+| League settings (cap, deadline, Sleeper ID) | More → League settings |
+| Review planned trades | More → Trade review |
+| Open / resolved violations | More → Violations |
+| Start new league year | More → Start new league year |
+| August 15 preview / run | More → August 15 processing |
+| Read-only audit trail | Audit log |
+| Plain-English rules (auto from settings) | League rules |
+
+Owners complete adds, drops, and trades **in Sleeper**. This site tracks money and never writes to Sleeper.
 
 ---
 
 ## Questions?
 
-If something fails, note the exact page, the command (if any), and the error text. Phase 11 is deployment.
+If something fails, note the exact page, the command (if any), and the error text. After Phase 11, open a new request for anything beyond deploy/go-live (for example commissioner role-transfer UI).
