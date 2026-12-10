@@ -88,8 +88,9 @@ export function SyncPanel() {
         Sync pulls Sleeper league users, rosters, transactions, traded picks,
         and drafts. Until you import contracts and set a{" "}
         <span className="text-foreground font-medium">baseline timestamp</span>{" "}
-        (Phase 5), transactions are recorded but do not create salaries — so
-        the spreadsheet import stays the source of truth for existing deals.
+        under <span className="text-foreground font-medium">Import contracts</span>
+        , transactions are recorded but do not create salaries — so the
+        spreadsheet import stays the source of truth for existing deals.
       </p>
     </div>
   );

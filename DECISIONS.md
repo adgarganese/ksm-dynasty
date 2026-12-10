@@ -67,7 +67,21 @@ Architecture choices made while building. Prefer updating this file over asking 
 | Violations | Recomputed after sync into `violations` rows; **no email yet** | Notifications are Phase 9 |
 | Sync UI | Commissioner `/commissioner/sync` + header “Last synced” | Brief Sync now + history |
 
+## Phase 5 (commissioner tools part 1)
+
+| Topic | Choice | Why |
+| --- | --- | --- |
+| CSV parsing | Papa Parse (client parse → server dry-run/confirm) | Brief §2; keeps column-mapping UX snappy |
+| Spreadsheet columns | Mapping UI with alias guesses; no hardcoded headers | Columns still TBD from Andrew — preference: ask only when import UI ready |
+| Import dry run | Pure `buildContractImportDryRun` + optional live Sleeper roster cross-check | Brief §10.2; safe preview before writes |
+| Baseline | Set on import confirm (`league_settings.baseline_timestamp`) | Brief §6.2; unlocks transaction→contract sync |
+| AAV upload | Same map → match → confirm flow; history via `aav_uploads` | Brief §7; no FantasyPros scrape |
+| Audit | Every commissioner write calls `writeAuditLog` with required reason | Brief §9.8 / §3.3 |
+| Contract editor | Manual player ID + team select (search polish later) | Enough for adjustments; import covers bulk |
+| Role transfer | Still deferred | Brief lists it under commissioner tools; not required for part 1 |
+
 ## Deferred (later phases)
 
-- Cap UI, trade tool, full commissioner tools (settings/import/AAV), notifications, Vercel deploy polish
-- Commissioner role transfer UI (settings)
+- Cap UI / core pages, trade tool, expiring + league year, notifications, Vercel deploy polish
+- Commissioner role transfer UI
+- Richer player search picker in contract editor

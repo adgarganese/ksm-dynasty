@@ -94,7 +94,9 @@ export async function upsertTeamsFromSleeper(args: {
   return { teams: result, upserted };
 }
 
-export function rosterIdToTeamId(teams: Team[]): Map<number, string> {
+export function rosterIdToTeamId(
+  teams: Array<Pick<Team, "id" | "sleeper_roster_id">>,
+): Map<number, string> {
   const map = new Map<number, string>();
   for (const team of teams) {
     if (team.sleeper_roster_id != null) {
