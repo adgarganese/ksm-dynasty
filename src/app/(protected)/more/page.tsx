@@ -38,17 +38,20 @@ export default async function MorePage() {
 
         <section className="border-border bg-card space-y-3 rounded-xl border p-5">
           <h2 className="text-sm font-semibold">League</h2>
-          <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline">
-              <Link href="/transactions">Transactions</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href="/draft-picks">Draft picks</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href="/audit">Audit log</Link>
-            </Button>
-          </div>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild variant="outline">
+                <Link href="/trades">Trades</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/transactions">Transactions</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/draft-picks">Draft picks</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/audit">Audit log</Link>
+              </Button>
+            </div>
         </section>
 
         {profile?.role === "commissioner" ? (
@@ -56,7 +59,7 @@ export default async function MorePage() {
             <h2 className="text-sm font-semibold">Commissioner</h2>
             <p className="text-muted-foreground text-sm">
               Settings, contracts, rookie scale, spreadsheet import, AAV upload,
-              sync, and claims.
+              sync, claims, and trade review.
             </p>
             <div className="flex flex-wrap gap-2">
               <Button asChild>
@@ -79,6 +82,9 @@ export default async function MorePage() {
               </Button>
               <Button asChild variant="outline">
                 <Link href="/commissioner/claims">Team claims</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/commissioner/trades">Trade review</Link>
               </Button>
             </div>
           </section>

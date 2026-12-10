@@ -85,6 +85,22 @@ export type TradeAssetMove = {
   toTeamId: string;
 };
 
+/** Draft pick ownership move in a planned trade (does not affect cap until drafted). */
+export type DraftPickMove = {
+  draftPickId: string;
+  fromTeamId: string;
+  toTeamId: string;
+};
+
+export type DraftPickInput = {
+  id: string;
+  season: number;
+  round: number;
+  originalTeamId: string;
+  currentTeamId: string;
+  pickInRound: number | null;
+};
+
 export type TeamCapSnapshot = {
   teamId: string;
   season: number;

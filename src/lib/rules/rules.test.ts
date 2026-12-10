@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   LEAGUE_DEFAULTS,
   aavResignSalaryCents,
+  applyDraftPickMoves,
   applyTradeMoves,
   calculateDeadCapOnRelease,
   capSpaceCents,
@@ -17,6 +18,7 @@ import {
   projectTradeCaps,
   shouldProcessTransaction,
   teamCapSnapshot,
+  tradeTeamOutcome,
   type ContractInput,
   type DeadCapEntry,
   type RookieScaleSlot,
@@ -246,6 +248,54 @@ describe("Section 12 — trades", () => {
 
     // before snapshots preserved
     expect(byTeam.A.before[0].salaryCents).toBe(dollarsToCents(50));
+  });
+
+  it("Draft pick ownership moves without touching contracts", () => {
+    const picks = [
+      {
+        id: "pick-1",
+        season: 2027,
+        round: 1,
+        originalTeamId: "A",
+        currentTeamId: "A",
+        pickInRound: 3,
+      },
+    ];
+    const [moved] = applyDraftPickMoves(picks, [
+      { draftPickId: "pick-1", fromTeamId: "A", toTeamId: "B" },
+    ]);
+    expect(moved.currentTeamId).toBe("B");
+    expect(moved.originalTeamId).toBe("A");
+  });
+
+  it("tradeTeamOutcome flags over-cap and over-roster after", () => {
+    const before = {
+      teamId: "t",
+      season: 2026,
+      salaryCents: 20_000,
+      deadCapCents: 0,
+      capUsedCents: 20_000,
+      capSpaceCents: 15_000,
+      overCap: false,
+      activeCount: 27,
+      irCount: 0,
+      overRoster: false,
+      overIr: false,
+    };
+    const after = {
+      ...before,
+      salaryCents: 36_000,
+      capUsedCents: 36_000,
+      capSpaceCents: -1_000,
+      overCap: true,
+      activeCount: 29,
+      overRoster: true,
+    };
+    const outcome = tradeTeamOutcome(before, after);
+    expect(outcome.okBefore).toBe(true);
+    expect(outcome.okAfter).toBe(false);
+    expect(outcome.overCapAfter).toBe(true);
+    expect(outcome.overRosterAfter).toBe(true);
   });
 });
 
