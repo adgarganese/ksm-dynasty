@@ -2,7 +2,7 @@
 
 Salary-cap companion site for our 12-team Sleeper dynasty league. Sleeper stays the source of truth for rosters and trades; this site adds contracts, the $350 hard cap, dead cap, and commissioner tools.
 
-**Phase 3 status:** full Postgres schema (money as integer cents), pure rules engine in `src/lib/rules/`, Vitest coverage for brief §12, and a local-only seed with 12 fake teams + contracts.
+**Phase 4 status:** Sleeper sync (player DB, league/users/rosters, idempotent transactions with baseline gate, traded picks, rookie drafts, discrepancy queue, sync history), protected cron routes, GitHub Actions workflow, Vercel daily player cron, and commissioner **Sync now**.
 
 ---
 
@@ -12,6 +12,7 @@ Salary-cap companion site for our 12-team Sleeper dynasty league. Sleeper stays 
 - **Git**
 - A free **Supabase** account
 - Optional: **Cursor** or VS Code
+- For live sync: your Sleeper league ID and a long random `CRON_SECRET`
 
 ---
 
@@ -38,20 +39,22 @@ Salary-cap companion site for our 12-team Sleeper dynasty league. Sleeper stays 
    ```
 
 5. Fill in Supabase values (sections 2–3 below). Keep `COMMISSIONER_EMAIL=mrossi4099@gmail.com`.
-6. Start the dev server:
+6. Set `CRON_SECRET` to a long random string (password manager is fine).
+7. Optionally set `SLEEPER_LEAGUE_ID` when you are ready to hit the real league.
+8. Start the dev server:
 
    ```bash
    npm run dev
    ```
 
-7. Open [http://localhost:3000](http://localhost:3000) — you should land on **Sign in** (the app is private).
+9. Open [http://localhost:3000](http://localhost:3000) — you should land on **Sign in** (the app is private).
 
 Useful scripts:
 
 | Command                | What it does                         |
 | ---------------------- | ------------------------------------ |
 | `npm run dev`          | Local development server             |
-| `npm test`             | Run Vitest rules-engine unit tests   |
+| `npm test`             | Vitest (rules engine + sync helpers) |
 | `npm run test:watch`   | Vitest in watch mode                 |
 | `npm run build`        | Production build                     |
 | `npm run start`        | Serve the production build           |
@@ -79,7 +82,7 @@ Useful scripts:
      Treat service_role like a root password. Never paste it into client code or commit it.
 8. Leave `COMMISSIONER_EMAIL` as `mrossi4099@gmail.com`.
 9. Set `SITE_URL=http://localhost:3000` for local testing.
-10. `SLEEPER_LEAGUE_ID` can stay blank for local demo claims. Add it when you are ready to match live Sleeper league members.
+10. `SLEEPER_LEAGUE_ID` can stay blank for local demo claims. Add it when you are ready to sync the live league.
 
 ---
 
@@ -113,9 +116,7 @@ In the Supabase dashboard, run **both** migration files in order (New query → 
 1. `supabase/migrations/20251209200000_auth_roles.sql` — teams, profiles, claims, RLS  
 2. `supabase/migrations/20251209210000_data_model.sql` — league settings, seasons, players, contracts, dead cap, rookie scale, draft picks, AAV, trades, sync, violations, notifications, audit log (+ RLS)
 
-If you already ran the Phase 2 file, only run the Phase 3 file.
-
-Optional later: install the Supabase CLI and use `supabase db push` instead of paste-and-run.
+If you already ran the Phase 2 file, only run the Phase 3 file. Phase 4 does **not** add a new migration (it uses the Phase 3 sync tables).
 
 ### 3.4 Seed local fake data (never the real league)
 
@@ -125,43 +126,66 @@ Optional later: install the Supabase CLI and use `supabase db push` instead of p
 2. Paste all of `supabase/seed/phase3_local.sql`.
 3. Click **Run**.
 
-This creates:
-
-- League settings + 2026 `IN_SEASON`
-- 12 demo teams (`ownerone` … `ownertwelve`)
-- Fake players + realistic contracts (mix of acquisition types, some IR)
-- Rookie scale placeholder rows (salaries null until you enter them later)
-- Draft picks for 2027–2029
-- One sample dead-cap row
-
 `SLEEPER_LEAGUE_ID` stays null in the seed on purpose.
 
 ---
 
-## 4. How Andrew tests Phase 3
+## 4. How Andrew tests Phase 4 (Sync now / cron)
 
-### A. Rules engine unit tests (no Supabase required)
+### A. Unit tests (no Supabase / Sleeper required)
 
 ```bash
 npm test
 ```
 
-You should see all Section 12 scenarios pass (FA salaries, contract years, rookie scale, dead cap, trades, cap math, August 15 processing, sync idempotency/baseline, bid helper).
+Includes Phase 3 rules tests plus sync helpers (reconcile, last-synced labels, cron auth).
 
-### B. Migrations + seed
+### B. Sync now (commissioner UI)
 
-1. Apply both SQL migrations (section 3.3).
-2. Run `phase3_local.sql` (section 3.4).
-3. In Supabase → **Table Editor**, spot-check:
-   - `teams` has 12 rows
-   - `contracts` has many active rows with `salary_cents`
-   - `league_settings` has salary cap `35000` ($350)
-   - `rookie_scale` has 27 rows with null salaries
+1. Put a real `SLEEPER_LEAGUE_ID` in `.env.local` **or** set `league_settings.sleeper_league_id` in Supabase.
+2. Ensure `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET` are set.
+3. `npm run dev`
+4. Sign in as the commissioner (`COMMISSIONER_EMAIL`).
+5. Open **More → Sleeper sync** (or Dashboard → **Sleeper sync**).
+6. Click **Sync now**.
+7. Expect a success alert and a new row under **Sync history**.
+8. In Supabase Table Editor, spot-check:
+   - `teams` have `sleeper_roster_id` / names / avatars from Sleeper
+   - `sync_runs` has a `success` row with counts
+   - `transactions_processed` may list IDs with `ignored_reason = awaiting_baseline` until Phase 5 import sets the baseline
+   - `discrepancies` may list rostered players without contracts (expected before import)
+9. Optional: click **Refresh player DB** and confirm `players` fills with NFL QB/RB/WR/TE rows.
 
-### C. Auth still works (from Phase 2)
+**Important:** Until the contracts spreadsheet import sets `baseline_timestamp`, sync **does not** invent salaries from old Sleeper transactions. That keeps the import as the source of truth.
 
-1. `npm run dev`
-2. Sign up as commissioner (`mrossi4099@gmail.com`) and/or claim `ownerone`, etc.
+### C. Cron route locally (same job as GitHub Actions)
+
+```bash
+curl -X POST http://localhost:3000/api/cron/sync \
+  -H "Authorization: Bearer YOUR_CRON_SECRET"
+```
+
+You should get JSON with `"status":"success"` (or a clear error if the league ID / Supabase keys are missing).
+
+Player DB only:
+
+```bash
+curl -X POST http://localhost:3000/api/cron/players \
+  -H "Authorization: Bearer YOUR_CRON_SECRET"
+```
+
+### D. GitHub Actions (every 15 minutes) — after the site is on Vercel
+
+1. Deploy to Vercel with the same env vars (`CRON_SECRET`, `SUPABASE_*`, `SLEEPER_LEAGUE_ID`, `SITE_URL=https://your-app.vercel.app`).
+2. In the GitHub repo → **Settings → Secrets and variables → Actions**, add:
+   - `SITE_URL` = your Vercel URL (no trailing slash)
+   - `CRON_SECRET` = same value as in Vercel env
+3. Open **Actions → Sleeper league sync → Run workflow** to test once.
+4. The scheduled job in `.github/workflows/sync.yml` calls `POST /api/cron/sync` every 15 minutes.
+
+### E. Vercel daily player cron
+
+`vercel.json` schedules `GET/POST /api/cron/players` at `0 8 * * *` UTC (3:00 AM America/New_York during EST). Vercel sends `Authorization: Bearer $CRON_SECRET` when `CRON_SECRET` is set in the project env.
 
 ---
 
@@ -169,28 +193,29 @@ You should see all Section 12 scenarios pass (FA salaries, contract years, rooki
 
 ```
 src/
-  app/                 # Auth + protected App Router pages
-  components/          # UI, auth forms, layout
+  app/
+    api/cron/          # Protected sync + players routes
+    actions/sync.ts    # Commissioner Sync now
+    (protected)/commissioner/sync/
   lib/
-    auth/              # Permissions + profile bootstrap
-    rules/             # Pure salary-cap rules engine + Vitest tests
-    sleeper/           # Username / league membership lookup
-    supabase/          # Browser, server, admin, proxy session helpers
+    sleeper/           # Typed Sleeper client (docs-verified fields)
+    sync/              # League sync engine, reconcile, violations
+    rules/             # Pure salary-cap rules engine
 supabase/
   migrations/          # SQL migrations (run in order)
-  seed/
-    phase3_local.sql   # Full local fake league (preferred)
-    local_teams.sql    # Teams-only (Phase 2 leftover)
+  seed/phase3_local.sql
+.github/workflows/sync.yml
+vercel.json            # Daily player DB cron
 ```
 
 ---
 
 ## 6. Deploy
 
-Not in Phase 3. Later: Vercel + the same env vars, Auth redirect URLs updated to the production domain, GitHub Actions for the 15-minute sync, and Gmail App Password for email.
+Partial in Phase 4 (workflow + vercel cron files). Full Vercel go-live checklist stays in the final deployment phase.
 
 ---
 
 ## Questions?
 
-If something fails, note the exact page, the command (if any), and the error text. Phase 4 adds Sleeper sync.
+If something fails, note the exact page, the command (if any), and the error text. Phase 5 adds commissioner settings, contract editor, rookie scale entry, and spreadsheet import (which sets the sync baseline).

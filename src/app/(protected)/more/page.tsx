@@ -40,12 +40,17 @@ export default async function MorePage() {
           <section className="border-border bg-card space-y-3 rounded-xl border p-5">
             <h2 className="text-sm font-semibold">Commissioner</h2>
             <p className="text-muted-foreground text-sm">
-              Approve team claims. More tools (settings, sync, imports) arrive
-              in later phases.
+              Approve team claims and run Sleeper sync. Settings, contract
+              editor, and imports arrive in Phase 5.
             </p>
-            <Button asChild>
-              <Link href="/commissioner/claims">Team claims</Link>
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild>
+                <Link href="/commissioner/sync">Sleeper sync</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/commissioner/claims">Team claims</Link>
+              </Button>
+            </div>
           </section>
         ) : (
           <section className="border-border bg-card rounded-xl border p-5">

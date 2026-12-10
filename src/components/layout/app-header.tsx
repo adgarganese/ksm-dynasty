@@ -7,12 +7,15 @@ type AppHeaderProps = {
   title: string;
   description?: string;
   showSignOut?: boolean;
+  /** e.g. "Synced 12 minutes ago" from LastSyncedLabel */
+  trailing?: React.ReactNode;
 };
 
 export function AppHeader({
   title,
   description,
   showSignOut = true,
+  trailing,
 }: AppHeaderProps) {
   return (
     <header className="border-border bg-background/95 supports-backdrop-filter:bg-background/80 sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b px-4 backdrop-blur md:px-6">
@@ -26,9 +29,12 @@ export function AppHeader({
           </p>
         ) : null}
       </div>
-      <div className="flex items-center gap-1 md:hidden">
-        <ThemeToggle />
-        {showSignOut ? <SignOutButton /> : null}
+      <div className="flex items-center gap-2">
+        {trailing}
+        <div className="flex items-center gap-1 md:hidden">
+          <ThemeToggle />
+          {showSignOut ? <SignOutButton /> : null}
+        </div>
       </div>
     </header>
   );

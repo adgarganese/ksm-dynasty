@@ -44,9 +44,14 @@ export function getServiceRoleKey() {
   return key;
 }
 
+export function getCronSecret() {
+  const secret = process.env.CRON_SECRET?.trim();
+  return secret && secret.length > 0 ? secret : null;
+}
+
 export function hasSupabasePublicEnv() {
   return Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_URL &&
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   );
 }

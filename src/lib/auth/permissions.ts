@@ -19,7 +19,7 @@ export function canEditOwnTeamOnly(profile: Pick<Profile, "role"> | null) {
   return profile?.role === "owner";
 }
 
-/** Server-side permission map from the build brief (Phase 2 subset). */
+/** Server-side permission map from the build brief. */
 export const phase2Permissions = {
   viewLeague: (profile: Pick<Profile, "role" | "team_id"> | null) =>
     isApprovedMember(profile),
@@ -28,3 +28,7 @@ export const phase2Permissions = {
   approveTeamClaim: (profile: Pick<Profile, "role"> | null) =>
     canManageClaims(profile),
 } as const;
+
+export function canRunManualSync(profile: Pick<Profile, "role"> | null) {
+  return isCommissionerRole(profile?.role);
+}

@@ -20,6 +20,14 @@ export type DiscrepancyStatus = "open" | "resolved" | "ignored";
 export type SyncRunStatus = "running" | "success" | "partial" | "failed";
 export type PlayerPosition = "QB" | "RB" | "WR" | "TE";
 
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
 export type Team = {
   id: string;
   sleeper_roster_id: number | null;
@@ -154,6 +162,70 @@ export type DraftPick = {
   updated_at: string;
 };
 
+export type TransactionProcessed = {
+  id: string;
+  sleeper_transaction_id: string;
+  sleeper_league_id: string | null;
+  transaction_type: string | null;
+  transaction_status: string | null;
+  occurred_at: string | null;
+  processed_at: string;
+  payload: Json | null;
+  ignored_reason: string | null;
+};
+
+export type SyncRun = {
+  id: string;
+  status: SyncRunStatus;
+  started_at: string;
+  finished_at: string | null;
+  trigger_source: string | null;
+  counts: Json;
+  error_message: string | null;
+  created_at: string;
+};
+
+export type Discrepancy = {
+  id: string;
+  team_id: string | null;
+  player_id: string | null;
+  status: DiscrepancyStatus;
+  kind: string;
+  suggested_fix: string | null;
+  details: Json | null;
+  resolved_by: string | null;
+  resolved_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Violation = {
+  id: string;
+  team_id: string;
+  season: number;
+  type: ViolationType;
+  status: ViolationStatus;
+  details: Json | null;
+  opened_at: string;
+  resolved_at: string | null;
+  last_notified_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AuditLog = {
+  id: string;
+  actor_id: string | null;
+  actor_label: string | null;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  before_value: Json | null;
+  after_value: Json | null;
+  reason: string | null;
+  created_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -268,6 +340,38 @@ export type Database = {
         > &
           Partial<DraftPick>;
         Update: Partial<DraftPick>;
+        Relationships: [];
+      };
+      transactions_processed: {
+        Row: TransactionProcessed;
+        Insert: Pick<TransactionProcessed, "sleeper_transaction_id"> &
+          Partial<TransactionProcessed>;
+        Update: Partial<TransactionProcessed>;
+        Relationships: [];
+      };
+      sync_runs: {
+        Row: SyncRun;
+        Insert: Partial<SyncRun>;
+        Update: Partial<SyncRun>;
+        Relationships: [];
+      };
+      discrepancies: {
+        Row: Discrepancy;
+        Insert: Pick<Discrepancy, "kind"> & Partial<Discrepancy>;
+        Update: Partial<Discrepancy>;
+        Relationships: [];
+      };
+      violations: {
+        Row: Violation;
+        Insert: Pick<Violation, "team_id" | "season" | "type"> &
+          Partial<Violation>;
+        Update: Partial<Violation>;
+        Relationships: [];
+      };
+      audit_log: {
+        Row: AuditLog;
+        Insert: Pick<AuditLog, "action" | "entity_type"> & Partial<AuditLog>;
+        Update: Partial<AuditLog>;
         Relationships: [];
       };
     };

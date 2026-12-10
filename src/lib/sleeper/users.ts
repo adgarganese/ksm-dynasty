@@ -1,16 +1,6 @@
 import { getSleeperLeagueId } from "@/lib/env";
-
-const SLEEPER_BASE = "https://api.sleeper.app/v1";
-
-export type SleeperUser = {
-  user_id: string;
-  username?: string | null;
-  display_name?: string | null;
-  avatar?: string | null;
-  metadata?: {
-    team_name?: string | null;
-  } | null;
-};
+import { fetchLeagueUsers, fetchUserByUsername } from "@/lib/sleeper/api";
+import type { SleeperUser } from "@/lib/sleeper/types";
 
 export type ResolvedLeagueOwner = {
   sleeperOwnerId: string;
@@ -23,29 +13,10 @@ function normalizeUsername(value: string) {
   return value.trim().replace(/^@/, "").toLowerCase();
 }
 
-async function sleeperFetch<T>(path: string): Promise<T | null> {
-  const response = await fetch(`${SLEEPER_BASE}${path}`, {
-    headers: { Accept: "application/json" },
-    next: { revalidate: 0 },
-  });
-
-  if (response.status === 404) return null;
-  if (!response.ok) {
-    throw new Error(`Sleeper API error (${response.status}) for ${path}`);
-  }
-  return (await response.json()) as T;
-}
-
 export async function lookupSleeperUserByUsername(username: string) {
   const normalized = normalizeUsername(username);
   if (!normalized) return null;
-  return sleeperFetch<SleeperUser>(`/user/${encodeURIComponent(normalized)}`);
-}
-
-export async function fetchLeagueUsers(leagueId: string) {
-  return sleeperFetch<SleeperUser[]>(
-    `/league/${encodeURIComponent(leagueId)}/users`,
-  );
+  return fetchUserByUsername(normalized);
 }
 
 /**
@@ -127,4 +98,5 @@ export async function resolveLeagueOwnerByUsername(username: string): Promise<
   };
 }
 
+export type { SleeperUser };
 export { normalizeUsername };

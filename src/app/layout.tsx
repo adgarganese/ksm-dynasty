@@ -25,7 +25,9 @@ export const metadata: Metadata = {
     "Salary-cap companion for the Kon Su Ming Dynasty Sleeper league.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   return (
     <html
       lang="en"
