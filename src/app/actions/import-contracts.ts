@@ -18,11 +18,12 @@ import {
   SPREADSHEET_TEAMS,
 } from "@/lib/import/spreadsheet-teams";
 import { fetchLeagueRosters } from "@/lib/sleeper/api";
+import { fetchAllImportPlayers } from "@/lib/supabase/fetch-all";
+import type { Json } from "@/lib/supabase/types";
 import {
   buildRosterPresence,
   rosterIdToTeamId,
 } from "@/lib/sync/teams";
-import type { Json } from "@/lib/supabase/types";
 
 export type ImportDryRunState = {
   error?: string;
@@ -77,7 +78,6 @@ async function loadImportContext(
   const [
     { data: settings, error: settingsError },
     { data: season, error: seasonError },
-    { data: players, error: playersError },
     { data: teams, error: teamsError },
   ] = await Promise.all([
     auth.supabase.from("league_settings").select("*").limit(1).maybeSingle(),
@@ -86,18 +86,16 @@ async function loadImportContext(
       .select("*")
       .eq("is_current", true)
       .maybeSingle(),
-    auth.supabase
-      .from("players")
-      .select("id, full_name, position, nfl_team, search_name"),
     auth.supabase.from("teams").select("id, name, sleeper_username, sleeper_roster_id"),
   ]);
 
   if (settingsError) throw new Error(settingsError.message);
   if (seasonError) throw new Error(seasonError.message);
-  if (playersError) throw new Error(playersError.message);
   if (teamsError) throw new Error(teamsError.message);
   if (!settings) throw new Error("League settings missing.");
   if (!season) throw new Error("No current season. Seed or create one first.");
+
+  const players = await fetchAllImportPlayers(auth.supabase);
 
   let sleeperPresence:
     | Array<{ teamId: string; playerIds: string[] }>
@@ -121,7 +119,7 @@ async function loadImportContext(
   return {
     settings,
     season,
-    players: players ?? [],
+    players,
     teams: teams ?? [],
     sleeperPresence,
   };

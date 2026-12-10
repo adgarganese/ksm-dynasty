@@ -84,6 +84,9 @@ function parseMoneyToCents(raw) {
   return Math.round(n * 100);
 }
 
+/** PostgREST / Supabase JS default max rows per request. */
+const SUPABASE_PAGE_SIZE = 1000;
+
 function matchPlayer(name, players) {
   const needle = norm(name);
   if (!needle) return null;
@@ -104,6 +107,26 @@ function matchPlayer(name, players) {
   if (!best || best.score < 70) return null;
   if (second && best.score - second.score < 15) return null;
   return best.player;
+}
+
+/** Page through all players until exhausted (avoids the default 1000-row cap). */
+async function fetchAllPlayers(admin) {
+  const players = [];
+  let from = 0;
+  for (;;) {
+    const to = from + SUPABASE_PAGE_SIZE - 1;
+    const { data, error } = await admin
+      .from("players")
+      .select("id, full_name, position, nfl_team, search_name")
+      .order("id", { ascending: true })
+      .range(from, to);
+    if (error) throw new Error(error.message);
+    const page = data ?? [];
+    players.push(...page);
+    if (page.length < SUPABASE_PAGE_SIZE) break;
+    from += SUPABASE_PAGE_SIZE;
+  }
+  return players;
 }
 
 async function main() {
@@ -197,12 +220,9 @@ async function main() {
   );
   console.log(`CSV rows: ${rows.length}`);
 
-  const { data: players, error: playersError } = await admin
-    .from("players")
-    .select("id, full_name, position, nfl_team, search_name");
-  if (playersError) throw new Error(playersError.message);
-  console.log(`Players in DB: ${(players ?? []).length}`);
-  if ((players ?? []).length < 100) {
+  const players = await fetchAllPlayers(admin);
+  console.log(`Players in DB: ${players.length}`);
+  if (players.length < 100) {
     console.warn(
       "  ! Player DB looks thin. Prefer: npm run dev → More → Sleeper sync → Refresh player DB, then re-run.",
     );
@@ -224,7 +244,7 @@ async function main() {
     const acquisition = (row.acquisition_type ?? "initial_import").trim() || "initial_import";
 
     const teamId = teamBySheetName.get(norm(teamName));
-    const player = matchPlayer(playerName, players ?? []);
+    const player = matchPlayer(playerName, players);
     const warnings = [];
     if (!teamId) warnings.push("team unmatched");
     if (!player) warnings.push("player unmatched");
