@@ -8,8 +8,12 @@ import {
 } from "@/lib/import/contracts";
 import { guessColumn, parseCsvText } from "@/lib/import/csv";
 import { matchPlayer } from "@/lib/import/match-players";
-import { matchTeam } from "@/lib/import/match-teams";
+import { matchTeam, suggestTeamIdForLabel } from "@/lib/import/match-teams";
 import { parseMoneyToCents } from "@/lib/import/money";
+import {
+  buildDefaultTeamLabelMap,
+  normalizeTeamLabel,
+} from "@/lib/import/spreadsheet-teams";
 
 const players = [
   {
@@ -84,6 +88,32 @@ describe("matching", () => {
     const result = matchTeam({ label: "ownerone", teams });
     expect(result.status).toBe("exact");
     expect(result.best?.id).toBe("t1");
+  });
+
+  it("matches spreadsheet team via explicit label map", () => {
+    const result = matchTeam({
+      label: "K.YARD",
+      teams,
+      labelToTeamId: { [normalizeTeamLabel("K.YARD")]: "t1" },
+    });
+    expect(result.status).toBe("exact");
+    expect(result.best?.id).toBe("t1");
+  });
+
+  it("suggests ownerone for Garganese / K.YARD on local seed teams", () => {
+    expect(suggestTeamIdForLabel({ label: "K.YARD", teams })).toBe("t1");
+    expect(suggestTeamIdForLabel({ label: "Garganese", teams })).toBe("t1");
+    const map = buildDefaultTeamLabelMap({ teams });
+    expect(map[normalizeTeamLabel("JSN Vorhees")]).toBe("t2");
+  });
+
+  it("prefers team_name over owner when guessing CSV columns", () => {
+    expect(
+      guessColumn(
+        ["owner", "team_name", "player", "salary"],
+        ["teamname", "team", "franchise", "teamowner", "owner"],
+      ),
+    ).toBe("team_name");
   });
 });
 
@@ -161,6 +191,30 @@ describe("contract import dry run", () => {
     });
     expect(dry.canConfirm).toBe(false);
     expect(dry.rows[0]?.ready).toBe(false);
+  });
+
+  it("uses labelToTeamId so spreadsheet nicknames resolve on seed teams", () => {
+    const dry = buildContractImportDryRun({
+      rows: [
+        {
+          rowNumber: 2,
+          playerName: "Amari Cole",
+          teamLabel: "K.YARD",
+          salaryRaw: "44",
+          contractYearRaw: "2",
+          position: "RB",
+        },
+      ],
+      players,
+      teams,
+      currentSeason: 2026,
+      contractLengthSeasons: 3,
+      minimumSalaryCents: 100,
+      labelToTeamId: buildDefaultTeamLabelMap({ teams }),
+    });
+    expect(dry.rows[0]?.ready).toBe(true);
+    expect(dry.rows[0]?.teamId).toBe("t1");
+    expect(dry.canConfirm).toBe(true);
   });
 });
 

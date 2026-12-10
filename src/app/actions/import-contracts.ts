@@ -7,8 +7,16 @@ import { writeAuditLog } from "@/lib/audit/write";
 import { requireCommissioner } from "@/lib/auth/require-commissioner";
 import {
   buildContractImportDryRun,
+  readyContractImportRows,
+  unresolvedContractImportRows,
   type ContractImportMappedRow,
 } from "@/lib/import/contracts";
+import {
+  ANDREW_TEAM,
+  buildDefaultTeamLabelMap,
+  normalizeTeamLabel,
+  SPREADSHEET_TEAMS,
+} from "@/lib/import/spreadsheet-teams";
 import { fetchLeagueRosters } from "@/lib/sleeper/api";
 import {
   buildRosterPresence,
@@ -25,7 +33,14 @@ export type ImportConfirmState = {
   error?: string;
   success?: string;
   createdCount?: number;
+  queuedCount?: number;
   baselineTimestamp?: string;
+};
+
+export type ApplySpreadsheetTeamNamesState = {
+  error?: string;
+  success?: string;
+  renamedCount?: number;
 };
 
 const mappedRowSchema = z.object({
@@ -41,6 +56,20 @@ const mappedRowSchema = z.object({
   playerIdOverride: z.string().nullable().optional(),
   teamIdOverride: z.string().nullable().optional(),
 });
+
+function normalizeLabelMap(
+  raw: Record<string, string> | null | undefined,
+): Record<string, string> | undefined {
+  if (!raw) return undefined;
+  const out: Record<string, string> = {};
+  for (const [label, teamId] of Object.entries(raw)) {
+    const key = normalizeTeamLabel(label);
+    const id = teamId.trim();
+    if (!key || !id) continue;
+    out[key] = id;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
 
 async function loadImportContext(
   auth: Exclude<Awaited<ReturnType<typeof requireCommissioner>>, { error: string }>,
@@ -98,19 +127,23 @@ async function loadImportContext(
   };
 }
 
-export async function dryRunContractImportAction(
-  rows: ContractImportMappedRow[],
-): Promise<ImportDryRunState> {
+export async function dryRunContractImportAction(args: {
+  rows: ContractImportMappedRow[];
+  labelToTeamId?: Record<string, string> | null;
+}): Promise<ImportDryRunState> {
   const auth = await requireCommissioner();
   if ("error" in auth) return { error: auth.error };
 
-  const parsed = z.array(mappedRowSchema).safeParse(rows);
+  const parsed = z.array(mappedRowSchema).safeParse(args.rows);
   if (!parsed.success) {
     return { error: "Import rows were invalid." };
   }
 
   try {
     const ctx = await loadImportContext(auth);
+    const explicit = normalizeLabelMap(args.labelToTeamId ?? undefined);
+    const labelToTeamId =
+      explicit ?? buildDefaultTeamLabelMap({ teams: ctx.teams });
     const dryRun = buildContractImportDryRun({
       rows: parsed.data,
       players: ctx.players,
@@ -118,6 +151,7 @@ export async function dryRunContractImportAction(
       currentSeason: ctx.season.season,
       contractLengthSeasons: ctx.settings.contract_length_seasons,
       minimumSalaryCents: ctx.settings.minimum_salary_cents,
+      labelToTeamId,
       sleeperPresence: ctx.sleeperPresence,
     });
     return { dryRun };
@@ -130,6 +164,10 @@ export async function dryRunContractImportAction(
 
 export async function confirmContractImportAction(args: {
   rows: ContractImportMappedRow[];
+  labelToTeamId?: Record<string, string> | null;
+  /** When true, import ready rows and queue the rest as discrepancies. */
+  importReadyOnly?: boolean;
+  replaceActiveContracts?: boolean;
   baselineTimestamp?: string | null;
   reason: string;
 }): Promise<ImportConfirmState> {
@@ -146,6 +184,9 @@ export async function confirmContractImportAction(args: {
 
   try {
     const ctx = await loadImportContext(auth);
+    const explicit = normalizeLabelMap(args.labelToTeamId ?? undefined);
+    const labelToTeamId =
+      explicit ?? buildDefaultTeamLabelMap({ teams: ctx.teams });
     const dryRun = buildContractImportDryRun({
       rows: parsed.data,
       players: ctx.players,
@@ -153,19 +194,36 @@ export async function confirmContractImportAction(args: {
       currentSeason: ctx.season.season,
       contractLengthSeasons: ctx.settings.contract_length_seasons,
       minimumSalaryCents: ctx.settings.minimum_salary_cents,
+      labelToTeamId,
       sleeperPresence: ctx.sleeperPresence,
     });
 
-    if (!dryRun.canConfirm) {
+    const readyOnly = Boolean(args.importReadyOnly);
+    if (!readyOnly && !dryRun.canConfirm) {
       return {
-        error: `Fix ${dryRun.blockedCount} blocked row(s) before confirming.`,
+        error: `Fix ${dryRun.blockedCount} blocked row(s) before confirming, or use “Import ready + queue rest”.`,
       };
+    }
+
+    const readyRows = readyContractImportRows(dryRun);
+    if (readyRows.length === 0) {
+      return { error: "No ready rows to import." };
+    }
+
+    if (args.replaceActiveContracts) {
+      const { error: releaseError } = await auth.supabase
+        .from("contracts")
+        .update({ status: "released", notes: "Replaced by spreadsheet import" })
+        .eq("status", "active");
+      if (releaseError) {
+        return { error: `Could not clear prior active contracts: ${releaseError.message}` };
+      }
     }
 
     const baseline =
       args.baselineTimestamp?.trim() || new Date().toISOString();
 
-    const inserts = dryRun.rows.map((row) => ({
+    const inserts = readyRows.map((row) => ({
       player_id: row.playerId!,
       team_id: row.teamId!,
       salary_cents: row.salaryCents!,
@@ -183,6 +241,38 @@ export async function confirmContractImportAction(args: {
 
     if (insertError) {
       return { error: insertError.message };
+    }
+
+    const unresolved = unresolvedContractImportRows(dryRun);
+    let queuedCount = 0;
+    if (unresolved.length > 0) {
+      const discrepancyRows = unresolved.map((row) => ({
+        team_id: row.teamId,
+        player_id: row.playerId,
+        status: "open" as const,
+        kind: "import_unresolved_player",
+        suggested_fix:
+          "Match the spreadsheet player to a Sleeper player ID (refresh player DB, then re-import or use the contract editor).",
+        details: {
+          row_number: row.rowNumber,
+          player_name: row.playerName,
+          team_label: row.teamLabel,
+          salary_cents: row.salaryCents,
+          warnings: row.warnings,
+          player_match_status: row.playerMatchStatus,
+          team_match_status: row.teamMatchStatus,
+        } as Json,
+      }));
+      const { data: queued, error: queueError } = await auth.supabase
+        .from("discrepancies")
+        .insert(discrepancyRows)
+        .select("id");
+      if (queueError) {
+        return {
+          error: `Contracts inserted but unresolved queue failed: ${queueError.message}`,
+        };
+      }
+      queuedCount = queued?.length ?? discrepancyRows.length;
     }
 
     const { data: settingsAfter, error: baselineError } = await auth.supabase
@@ -208,8 +298,10 @@ export async function confirmContractImportAction(args: {
       } as Json,
       afterValue: {
         created_count: created?.length ?? inserts.length,
+        queued_unresolved: queuedCount,
         baseline_timestamp: settingsAfter.baseline_timestamp,
         contract_ids: (created ?? []).map((c) => c.id),
+        andrew_team: ANDREW_TEAM.teamName,
       } as Json,
       reason: reason.data,
     });
@@ -220,15 +312,97 @@ export async function confirmContractImportAction(args: {
     revalidatePath("/commissioner/sync");
     revalidatePath("/more");
     revalidatePath("/");
+    revalidatePath("/teams");
 
     return {
-      success: `Imported ${created?.length ?? inserts.length} contracts and set the sync baseline.`,
+      success: `Imported ${created?.length ?? inserts.length} contracts${
+        queuedCount > 0 ? ` and queued ${queuedCount} unresolved player(s)` : ""
+      } and set the sync baseline.`,
       createdCount: created?.length ?? inserts.length,
+      queuedCount,
       baselineTimestamp: settingsAfter.baseline_timestamp ?? baseline,
     };
   } catch (err) {
     return {
       error: err instanceof Error ? err.message : "Import failed.",
+    };
+  }
+}
+
+/**
+ * Rename local seed teams to spreadsheet nicknames (K.YARD, etc.) using the
+ * fixed ownerone→Garganese mapping. Safe to re-run.
+ */
+export async function applySpreadsheetTeamNamesAction(args: {
+  reason: string;
+}): Promise<ApplySpreadsheetTeamNamesState> {
+  const auth = await requireCommissioner();
+  if ("error" in auth) return { error: auth.error };
+
+  const reason = z.string().trim().min(1).max(500).safeParse(args.reason);
+  if (!reason.success) {
+    return { error: "Add a note for the audit log." };
+  }
+
+  try {
+    const { data: teams, error } = await auth.supabase
+      .from("teams")
+      .select("id, name, sleeper_username");
+    if (error) return { error: error.message };
+
+    let renamedCount = 0;
+    const before: Json = {};
+    const after: Json = {};
+
+    for (const sheet of SPREADSHEET_TEAMS) {
+      const team = (teams ?? []).find(
+        (t) =>
+          t.sleeper_username?.toLowerCase() ===
+            sheet.localSleeperUsername.toLowerCase() ||
+          normalizeTeamLabel(t.name) ===
+            normalizeTeamLabel(sheet.localSeedName) ||
+          normalizeTeamLabel(t.name) === normalizeTeamLabel(sheet.teamName),
+      );
+      if (!team) continue;
+      if (team.name === sheet.teamName) continue;
+
+      before[team.id] = team.name;
+      const { error: updateError } = await auth.supabase
+        .from("teams")
+        .update({ name: sheet.teamName })
+        .eq("id", team.id);
+      if (updateError) return { error: updateError.message };
+      after[team.id] = sheet.teamName;
+      renamedCount += 1;
+    }
+
+    if (renamedCount > 0) {
+      await writeAuditLog({
+        actor: auth.profile,
+        action: "rename_teams_to_spreadsheet",
+        entityType: "teams",
+        entityId: null,
+        beforeValue: before,
+        afterValue: after,
+        reason: reason.data,
+      });
+    }
+
+    revalidatePath("/commissioner/import");
+    revalidatePath("/commissioner/claims");
+    revalidatePath("/teams");
+    revalidatePath("/");
+
+    return {
+      success:
+        renamedCount > 0
+          ? `Renamed ${renamedCount} team(s) to spreadsheet nicknames (Andrew → ${ANDREW_TEAM.teamName}).`
+          : "Team names already match the spreadsheet mapping.",
+      renamedCount,
+    };
+  } catch (err) {
+    return {
+      error: err instanceof Error ? err.message : "Rename failed.",
     };
   }
 }

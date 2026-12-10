@@ -262,3 +262,118 @@ export async function reviewTeamClaimAction(
         : "Claim rejected.",
   };
 }
+
+/**
+ * Unlink an account from its team so they can claim again
+ * (e.g. leave Midnight Express and claim K.YARD / ownerone after rename).
+ */
+export async function unlinkTeamAction(
+  _prev: ClaimActionState,
+  formData: FormData,
+): Promise<ClaimActionState> {
+  const parsed = z
+    .object({
+      userId: z.string().uuid(),
+      note: z.string().trim().max(500).optional(),
+    })
+    .safeParse({
+      userId: formData.get("userId"),
+      note: formData.get("note") || undefined,
+    });
+
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid unlink." };
+  }
+
+  const { profile } = await requireUser();
+  if (!phase2Permissions.unlinkTeam(profile)) {
+    return { error: "Only the commissioner can unlink a team." };
+  }
+
+  const admin = createAdminClient();
+  const { data: target, error: targetError } = await admin
+    .from("profiles")
+    .select("id, email, team_id")
+    .eq("id", parsed.data.userId)
+    .maybeSingle();
+
+  if (targetError || !target) {
+    return { error: targetError?.message ?? "Owner not found." };
+  }
+
+  if (!target.team_id) {
+    return { error: "That account is not linked to a team." };
+  }
+
+  const teamId = target.team_id;
+
+  const { error: clearError } = await admin
+    .from("profiles")
+    .update({ team_id: null })
+    .eq("id", target.id);
+
+  if (clearError) {
+    return { error: clearError.message };
+  }
+
+  const note =
+    parsed.data.note?.trim() ||
+    "Unlinked by commissioner so the owner can re-claim another team.";
+
+  const { data: approvedClaims } = await admin
+    .from("team_claims")
+    .select("id")
+    .eq("user_id", target.id)
+    .eq("team_id", teamId)
+    .eq("status", "approved");
+
+  if (approvedClaims && approvedClaims.length > 0) {
+    const { error: claimError } = await admin
+      .from("team_claims")
+      .update({
+        status: "rejected",
+        note,
+        reviewed_by: profile.id,
+        reviewed_at: new Date().toISOString(),
+      })
+      .in(
+        "id",
+        approvedClaims.map((c) => c.id),
+      );
+    if (claimError) {
+      return {
+        error: `Unlinked profile but claim cleanup failed: ${claimError.message}`,
+      };
+    }
+  }
+
+  const { data: pendingClaims } = await admin
+    .from("team_claims")
+    .select("id")
+    .eq("user_id", target.id)
+    .eq("status", "pending");
+
+  if (pendingClaims && pendingClaims.length > 0) {
+    await admin
+      .from("team_claims")
+      .update({
+        status: "rejected",
+        note: "Cancelled when commissioner unlinked the account.",
+        reviewed_by: profile.id,
+        reviewed_at: new Date().toISOString(),
+      })
+      .in(
+        "id",
+        pendingClaims.map((c) => c.id),
+      );
+  }
+
+  revalidatePath("/commissioner/claims");
+  revalidatePath("/claim");
+  revalidatePath("/pending");
+  revalidatePath("/");
+
+  return {
+    success: `Unlinked ${target.email}. They can claim again (use @ownerone for K.YARD after spreadsheet rename).`,
+  };
+}

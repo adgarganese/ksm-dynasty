@@ -53,7 +53,9 @@ export function guessColumn(
 
 export const CONTRACT_COLUMN_ALIASES = {
   player: ["player", "playername", "name", "fullname"],
-  team: ["team", "owner", "teamowner", "teamname", "franchise"],
+  /** Prefer team_name over owner for the long CSV (owner is last-name only). */
+  team: ["teamname", "team", "franchise", "teamowner", "owner"],
+  owner: ["owner", "ownername", "manager"],
   salary: ["salary", "aav", "cap", "cost", "dollars", "amount"],
   contractYear: [
     "contractyear",

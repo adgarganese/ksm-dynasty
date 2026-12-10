@@ -1,3 +1,7 @@
+import {
+  buildDefaultTeamLabelMap,
+  normalizeTeamLabel,
+} from "@/lib/import/spreadsheet-teams";
 import type { Team } from "@/lib/supabase/types";
 
 export type TeamMatchResult = {
@@ -10,25 +14,41 @@ export type TeamMatchResult = {
   }>;
 };
 
-function norm(value: string) {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, "");
-}
-
-/** Match spreadsheet team/owner text to a league team by name or Sleeper username. */
+/**
+ * Match spreadsheet team/owner text to a league team by:
+ * 1) explicit label→teamId map (commissioner import mapping),
+ * 2) team name or Sleeper username.
+ */
 export function matchTeam(args: {
   label: string;
   teams: Array<Pick<Team, "id" | "name" | "sleeper_username">>;
+  /** Normalized label → team UUID from the import team-map step. */
+  labelToTeamId?: Record<string, string>;
 }): TeamMatchResult {
-  const needle = norm(args.label);
+  const needle = normalizeTeamLabel(args.label);
   if (!needle) {
     return { status: "unmatched", best: null, candidates: [] };
   }
 
+  if (args.labelToTeamId) {
+    const mappedId = args.labelToTeamId[needle];
+    if (mappedId) {
+      const team = args.teams.find((t) => t.id === mappedId) ?? null;
+      if (team) {
+        return {
+          status: "exact",
+          best: team,
+          candidates: [{ team, score: 100, reason: "explicit team map" }],
+        };
+      }
+    }
+  }
+
   const scored: TeamMatchResult["candidates"] = [];
   for (const team of args.teams) {
-    const nameKey = norm(team.name);
+    const nameKey = normalizeTeamLabel(team.name);
     const userKey = team.sleeper_username
-      ? norm(team.sleeper_username)
+      ? normalizeTeamLabel(team.sleeper_username)
       : "";
 
     let score = 0;
@@ -55,7 +75,9 @@ export function matchTeam(args: {
     scored.push({ team, score, reason });
   }
 
-  scored.sort((a, b) => b.score - a.score || a.team.name.localeCompare(b.team.name));
+  scored.sort(
+    (a, b) => b.score - a.score || a.team.name.localeCompare(b.team.name),
+  );
   const top = scored.slice(0, 5);
   const best = top[0]?.team ?? null;
   if (!best || !top[0] || top[0].score < 65) {
@@ -70,4 +92,13 @@ export function matchTeam(args: {
     best,
     candidates: top,
   };
+}
+
+/** Suggest a site team for a spreadsheet label using the default local mapping. */
+export function suggestTeamIdForLabel(args: {
+  label: string;
+  teams: Array<Pick<Team, "id" | "name" | "sleeper_username">>;
+}): string | null {
+  const map = buildDefaultTeamLabelMap({ teams: args.teams });
+  return map[normalizeTeamLabel(args.label)] ?? null;
 }

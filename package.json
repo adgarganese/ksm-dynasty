@@ -10,7 +10,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "seed:salaries": "node scripts/seed-salaries-local.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

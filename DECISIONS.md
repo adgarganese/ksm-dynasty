@@ -153,6 +153,17 @@ Architecture choices made while building. Prefer updating this file over asking 
 | Domain | Document optional custom domain; `*.vercel.app` OK until name chosen | Decisions: domain still TBD |
 | Prod DB | Dedicated Supabase; never run `phase3_local` seed | Avoid mixing fake seed with live contracts |
 
+## Roster / salary local fill (post Phase 11)
+
+| Topic | Choice | Why |
+| --- | --- | --- |
+| Spreadsheet file | Ship `data/ksm-salaries-long.csv` (373 rows) | Andrew’s normalized export; columns owner, team_name, player, salary, contract_year, acquisition_type |
+| Local team map | Garganese/K.YARD → `@ownerone` (was Midnight Express); other 11 owners → `@ownertwo`…`@ownertwelve` arbitrarily | Keeps Andrew’s existing Midnight Express claim working after rename; owner numbers fine for testing |
+| Import UX | Extra **team map** step + “Import ready + queue rest” | Spreadsheet nicknames ≠ seed/Sleeper names; unmatched players become `import_unresolved_player` discrepancies |
+| Seed script | `npm run seed:salaries` (refuses non-local DBs unless `FORCE_SALARY_SEED=1`) | One-command local fill; never invent production secrets |
+| Claim fix | Commissioner **Unlink team** on `/commissioner/claims` | Leave Midnight Express and re-claim `@ownerone` / K.YARD when rename alone is not enough |
+| Column guess | Prefer `team_name` over `owner` | Long CSV has both; owner is last name only |
+
 ## Deferred (after Phase 11)
 
 - Commissioner role transfer UI

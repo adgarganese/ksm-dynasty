@@ -147,6 +147,8 @@ export function buildContractImportDryRun(args: {
   currentSeason: number;
   contractLengthSeasons: number;
   minimumSalaryCents: number;
+  /** Normalized spreadsheet label → site team id (from import team-map step). */
+  labelToTeamId?: Record<string, string>;
   /** Optional live Sleeper roster presence for cross-check. */
   sleeperPresence?: Array<{
     teamId: string;
@@ -199,7 +201,11 @@ export function buildContractImportDryRun(args: {
     let teamId = row.teamIdOverride ?? null;
     let teamMatchStatus = teamId ? "manual" : "unmatched";
     if (!teamId) {
-      const match = matchTeam({ label: row.teamLabel, teams: args.teams });
+      const match = matchTeam({
+        label: row.teamLabel,
+        teams: args.teams,
+        labelToTeamId: args.labelToTeamId,
+      });
       teamMatchStatus = match.status;
       teamId = match.best?.id ?? null;
       if (match.status === "ambiguous") {
@@ -301,6 +307,17 @@ export function buildContractImportDryRun(args: {
     warningCount,
     blockedCount,
     crossCheck,
+    /** Full confirm only when every row is ready. Ready-only import is allowed separately. */
     canConfirm: readyCount > 0 && blockedCount === 0,
   };
+}
+
+/** Rows that matched a player/team and can be written on confirm. */
+export function readyContractImportRows(dryRun: ContractImportDryRun) {
+  return dryRun.rows.filter((row) => row.ready);
+}
+
+/** Blocked rows to queue as import discrepancies. */
+export function unresolvedContractImportRows(dryRun: ContractImportDryRun) {
+  return dryRun.rows.filter((row) => !row.ready);
 }
