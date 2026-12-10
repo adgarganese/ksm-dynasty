@@ -27,6 +27,8 @@ export const phase2Permissions = {
     Boolean(profile) && !profile?.team_id,
   approveTeamClaim: (profile: Pick<Profile, "role"> | null) =>
     canManageClaims(profile),
+  unlinkTeam: (profile: Pick<Profile, "role"> | null) =>
+    canManageClaims(profile),
 } as const;
 
 export function canRunManualSync(profile: Pick<Profile, "role"> | null) {

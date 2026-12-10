@@ -61,6 +61,7 @@ Useful scripts:
 | `npm run lint`         | ESLint                               |
 | `npm run format`       | Prettier write                       |
 | `npm run format:check` | Prettier check                       |
+| `npm run seed:salaries` | Local: map teams + import `data/ksm-salaries-long.csv` |
 
 ---
 
@@ -219,23 +220,88 @@ Includes rules, sync helpers, and import/AAV matching + dry-run cases.
 | AAV upload | `/commissioner/aav` | Upload a small FantasyPros-style CSV; map columns; confirm. |
 | Audit log | `/audit` | Any member can read; confirm your notes appear. |
 
-### C. Contracts spreadsheet import (when you are ready to upload the real file)
+### C. Local roster + salary fill (Andrew — exact steps)
 
-**Now is the right time to upload the league contracts spreadsheet** (export to CSV). Column headers can be anything — the mapping screen is built for that.
+Goal: your account (`garganese187@gmail.com`) owns **K.YARD** (spreadsheet Garganese) with real salaries from `data/ksm-salaries-long.csv`. Other 11 spreadsheet teams map to the remaining local teams.
 
-1. Open **More → Import contracts**.
-2. Upload the CSV.
-3. Map columns: Player, Team/Owner, Salary, and either Contract year (1–3) or Final season. Optional: acquisition type, position, NFL team.
-4. Click **Dry run**. Fix any blocked rows with player-id / team overrides.
-5. Review Sleeper cross-check warnings (rostered with no salary / import not on roster) if a league ID is set and you have synced.
-6. Set the **baseline timestamp** (defaults to now) and an audit note.
-7. Click **Confirm import + set baseline**.
-8. Spot-check: new `contracts`, `league_settings.baseline_timestamp` set, `audit_log` entry.
-9. Run **Sync now** again — new Sleeper transactions after the baseline can create salaries; older ones stay ignored.
+**0. Env (local only)**
 
-Until you confirm import, keep using seed/demo contracts only.
+```bash
+# .env.local
+COMMISSIONER_EMAIL=garganese187@gmail.com
+```
 
-### D. AAV CSV
+Restart `npm run dev` after changing env. Sign out → sign in so commissioner role applies.
+
+**1. Migrations + local seed (if not already)**
+
+Run in Supabase SQL Editor, in order:
+
+1. `supabase/migrations/20251209200000_auth_roles.sql`
+2. `supabase/migrations/20251209210000_data_model.sql`
+3. `supabase/migrations/20260309200000_phase9_notifications.sql` (if not applied)
+4. `supabase/seed/phase3_local.sql` (**throwaway / local project only**)
+
+**2. Fix Midnight Express claim (only if needed)**
+
+You previously claimed **Midnight Express** as `@ownerone`. That demo slot is now mapped to **K.YARD**.
+
+- **Preferred:** skip unlink. After rename (step 3 or 4), Midnight Express becomes K.YARD and your `@ownerone` link stays valid — salaries land on your account.
+- **If you are stuck on the wrong team or need a clean re-claim:**
+  1. Sign in as commissioner → **More → Team claims**.
+  2. Under **Linked accounts**, click **Unlink team** on your row.
+  3. After teams are renamed (step 3/4), open **Claim team** and enter Sleeper username `ownerone`.
+  4. Approve the claim on **Team claims** (you are commissioner, so approve yourself).
+
+**3. Refresh player DB (so names match Sleeper IDs)**
+
+1. `npm run dev`
+2. **More → Sleeper sync → Refresh player DB**  
+   (Works without a live league ID for the NFL player catalog.)
+
+**4A. One-command import (fastest)**
+
+```bash
+npm run seed:salaries -- --dry-run
+npm run seed:salaries -- --link-email=garganese187@gmail.com
+```
+
+This renames seed teams to spreadsheet nicknames, replaces active contracts, imports ready rows from `data/ksm-salaries-long.csv`, queues unmatched players as discrepancies, sets the sync baseline, and links your email to K.YARD when the profile exists.
+
+**4B. Commissioner Import UI (same data, more control)**
+
+1. **More → Import contracts**.
+2. Click **Rename site teams to spreadsheet names**.
+3. Upload `data/ksm-salaries-long.csv` from the repo.
+4. Confirm columns: `player`, `team_name`, `salary`, `contract_year`, `acquisition_type`.
+5. On **map teams**, keep defaults (K.YARD → `@ownerone`, etc.).
+6. **Dry run**. Prefer **Import ready + queue rest** if a few players are unmatched.
+7. Spot-check Dashboard / your team page for K.YARD salaries.
+
+**5. Mapping reference (local)**
+
+| Spreadsheet | Site team after rename | Demo Sleeper username |
+| --- | --- | --- |
+| Garganese → K.YARD | K.YARD | `ownerone` (Andrew) |
+| Beye → JSN Vorhees | JSN Vorhees | `ownertwo` |
+| Bessette → Laces Out | Laces Out | `ownerthree` |
+| Boudreau → Average Joe's | Average Joe's | `ownerfour` |
+| Cote → Boutte-tang | Boutte-tang | `ownerfive` |
+| Delmonico → Bad Bowers Movement | Bad Bowers Movement | `ownersix` |
+| McShane → Deport the Competition | Deport the Competition | `ownerseven` |
+| Moore → Empire In the Making | Empire In the Making | `ownereight` |
+| Murphy → PMQ2x | PMQ2x | `ownernine` |
+| Rossi → Your Sisters Azz | Your Sisters Azz | `ownerten` |
+| Wilson → Wadd Sqaud | Wadd Sqaud | `ownereleven` |
+| Winpenny → Team Fantasyfatigue | Team Fantasyfatigue | `ownertwelve` |
+
+Do **not** run `seed:salaries` against a production Supabase project.
+
+### D. Contracts spreadsheet import (general)
+
+Column headers can vary — the mapping screen handles that. For the league go-live file, use the same Import UI; unresolved players queue as discrepancies.
+
+### E. AAV CSV
 
 1. Download/export FantasyPros average auction values for a **$350** budget (do not scrape).
 2. **More → AAV upload** → map Player + Value (Position/Team help matching).

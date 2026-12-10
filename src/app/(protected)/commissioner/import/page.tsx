@@ -33,7 +33,7 @@ export default async function ImportContractsPage() {
     <>
       <AppHeader
         title="Import contracts"
-        description="CSV upload, column mapping, dry run, and sync baseline"
+        description="CSV upload, team map, dry run, baseline, and unresolved player queue"
       />
       <main id="main-content" className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-4 md:p-6">
         <div className="flex justify-end">
