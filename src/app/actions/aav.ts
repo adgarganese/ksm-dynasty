@@ -9,6 +9,7 @@ import {
   buildAavImportDryRun,
   type AavImportMappedRow,
 } from "@/lib/import/aav";
+import { fetchAllImportPlayers } from "@/lib/supabase/fetch-all";
 import type { Json } from "@/lib/supabase/types";
 
 export type AavDryRunState = {
@@ -41,20 +42,25 @@ export async function dryRunAavImportAction(
   const parsed = z.array(mappedRowSchema).safeParse(rows);
   if (!parsed.success) return { error: "AAV rows were invalid." };
 
-  const [{ data: settings }, { data: players, error }] = await Promise.all([
-    auth.supabase.from("league_settings").select("*").limit(1).maybeSingle(),
-    auth.supabase
-      .from("players")
-      .select("id, full_name, position, nfl_team, search_name"),
-  ]);
+  const { data: settings } = await auth.supabase
+    .from("league_settings")
+    .select("*")
+    .limit(1)
+    .maybeSingle();
 
-  if (error) return { error: error.message };
   if (!settings) return { error: "League settings missing." };
+
+  let players;
+  try {
+    players = await fetchAllImportPlayers(auth.supabase);
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Failed to load players." };
+  }
 
   return {
     dryRun: buildAavImportDryRun({
       rows: parsed.data,
-      players: players ?? [],
+      players,
       minimumSalaryCents: settings.minimum_salary_cents,
     }),
   };
@@ -77,20 +83,26 @@ export async function confirmAavImportAction(args: {
   const parsed = z.array(mappedRowSchema).safeParse(args.rows);
   if (!parsed.success) return { error: "AAV rows were invalid." };
 
-  const [{ data: settings }, { data: players, error: playersError }] =
-    await Promise.all([
-      auth.supabase.from("league_settings").select("*").limit(1).maybeSingle(),
-      auth.supabase
-        .from("players")
-        .select("id, full_name, position, nfl_team, search_name"),
-    ]);
+  const { data: settings } = await auth.supabase
+    .from("league_settings")
+    .select("*")
+    .limit(1)
+    .maybeSingle();
 
-  if (playersError) return { error: playersError.message };
   if (!settings) return { error: "League settings missing." };
+
+  let players;
+  try {
+    players = await fetchAllImportPlayers(auth.supabase);
+  } catch (err) {
+    return {
+      error: err instanceof Error ? err.message : "Failed to load players.",
+    };
+  }
 
   const dryRun = buildAavImportDryRun({
     rows: parsed.data,
-    players: players ?? [],
+    players,
     minimumSalaryCents: settings.minimum_salary_cents,
   });
 
