@@ -1,5 +1,6 @@
--- Local / demo teams for Phase 2 claim testing without a live Sleeper league ID.
--- Safe to re-run: uses fixed sleeper_owner_id values.
+-- Deprecated for Phase 3+: use phase3_local.sql instead (includes these 12 teams
+-- plus players, contracts, settings, rookie scale placeholders, and draft picks).
+-- Kept so older Phase 2 README steps still work if someone only needs claim demo teams.
 
 insert into public.teams (sleeper_roster_id, sleeper_owner_id, sleeper_username, name, avatar)
 values

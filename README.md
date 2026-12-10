@@ -2,7 +2,7 @@
 
 Salary-cap companion site for our 12-team Sleeper dynasty league. Sleeper stays the source of truth for rosters and trades; this site adds contracts, the $350 hard cap, dead cap, and commissioner tools.
 
-**Phase 2 status:** signup / login / password reset, private app gate, team claims with commissioner approval, commissioner bootstrap, and RLS on auth tables.
+**Phase 3 status:** full Postgres schema (money as integer cents), pure rules engine in `src/lib/rules/`, Vitest coverage for brief §12, and a local-only seed with 12 fake teams + contracts.
 
 ---
 
@@ -48,14 +48,16 @@ Salary-cap companion site for our 12-team Sleeper dynasty league. Sleeper stays 
 
 Useful scripts:
 
-| Command                | What it does               |
-| ---------------------- | -------------------------- |
-| `npm run dev`          | Local development server   |
-| `npm run build`        | Production build           |
-| `npm run start`        | Serve the production build |
-| `npm run lint`         | ESLint                     |
-| `npm run format`       | Prettier write             |
-| `npm run format:check` | Prettier check             |
+| Command                | What it does                         |
+| ---------------------- | ------------------------------------ |
+| `npm run dev`          | Local development server             |
+| `npm test`             | Run Vitest rules-engine unit tests   |
+| `npm run test:watch`   | Vitest in watch mode                 |
+| `npm run build`        | Production build                     |
+| `npm run start`        | Serve the production build           |
+| `npm run lint`         | ESLint                               |
+| `npm run format`       | Prettier write                       |
+| `npm run format:check` | Prettier check                       |
 
 ---
 
@@ -77,7 +79,7 @@ Useful scripts:
      Treat service_role like a root password. Never paste it into client code or commit it.
 8. Leave `COMMISSIONER_EMAIL` as `mrossi4099@gmail.com`.
 9. Set `SITE_URL=http://localhost:3000` for local testing.
-10. `SLEEPER_LEAGUE_ID` can stay blank for Phase 2 demo claims (seeded usernames). Add it when you are ready to match live Sleeper league members.
+10. `SLEEPER_LEAGUE_ID` can stay blank for local demo claims. Add it when you are ready to match live Sleeper league members.
 
 ---
 
@@ -87,7 +89,7 @@ Useful scripts:
 
 1. In the Supabase dashboard, open your project.
 2. Left sidebar → **Authentication**.
-3. Open **Providers** (under Configuration / Sign In / Providers, depending on the UI).
+3. Open **Providers**.
 4. Click **Email**.
 5. Make sure **Email** is **Enabled**.
 6. For local testing, turn **Confirm email** **OFF** so signup goes straight to a session.  
@@ -104,57 +106,62 @@ Useful scripts:
    - `http://localhost:3000/auth/callback?next=/update-password`
 4. Click **Save**.
 
-### 3.3 Run the database migration
+### 3.3 Apply database migrations (Phase 2 + Phase 3)
 
-In the Supabase dashboard:
+In the Supabase dashboard, run **both** migration files in order (New query → paste → **Run**):
 
-1. Left sidebar → **SQL Editor**.
-2. Click **New query**.
-3. Open this file from the repo and paste its full contents into the editor:  
-   `supabase/migrations/20251209200000_auth_roles.sql`
-4. Click **Run**. You should see success (no error).
-5. (Local demo teams) New query → paste `supabase/seed/local_teams.sql` → **Run**.  
-   This creates 12 fake teams with Sleeper usernames `ownerone` … `ownertwelve`.
+1. `supabase/migrations/20251209200000_auth_roles.sql` — teams, profiles, claims, RLS  
+2. `supabase/migrations/20251209210000_data_model.sql` — league settings, seasons, players, contracts, dead cap, rookie scale, draft picks, AAV, trades, sync, violations, notifications, audit log (+ RLS)
+
+If you already ran the Phase 2 file, only run the Phase 3 file.
 
 Optional later: install the Supabase CLI and use `supabase db push` instead of paste-and-run.
 
+### 3.4 Seed local fake data (never the real league)
+
+**Only on a local / throwaway Supabase project.**
+
+1. SQL Editor → **New query**.
+2. Paste all of `supabase/seed/phase3_local.sql`.
+3. Click **Run**.
+
+This creates:
+
+- League settings + 2026 `IN_SEASON`
+- 12 demo teams (`ownerone` … `ownertwelve`)
+- Fake players + realistic contracts (mix of acquisition types, some IR)
+- Rookie scale placeholder rows (salaries null until you enter them later)
+- Draft picks for 2027–2029
+- One sample dead-cap row
+
+`SLEEPER_LEAGUE_ID` stays null in the seed on purpose.
+
 ---
 
-## 4. How Andrew tests Phase 2 (click-by-click)
+## 4. How Andrew tests Phase 3
 
-### A. Commissioner bootstrap
+### A. Rules engine unit tests (no Supabase required)
 
-1. Start the app (`npm run dev`) with `.env.local` filled in.
-2. Open [http://localhost:3000/signup](http://localhost:3000/signup).
-3. Create an account with email **`mrossi4099@gmail.com`** and any password ≥ 8 characters.
-4. After signup/sign-in you should be able to open **Team claims** (sidebar or More). Your role badge should say **commissioner**.
-5. Claim a demo team if you want (e.g. username `ownertwelve`) so the commissioner also owns a team.
+```bash
+npm test
+```
 
-### B. Owner signup + claim
+You should see all Section 12 scenarios pass (FA salaries, contract years, rookie scale, dead cap, trades, cap math, August 15 processing, sync idempotency/baseline, bid helper).
 
-1. Open a private/incognito window (or sign out).
-2. Go to **Sign up** and create a second account with a normal email (not the commissioner email).
-3. You should be sent to **Claim your team**.
-4. Enter a seeded username, e.g. `ownerone` → **Submit claim**.
-5. You should land on **Waiting for approval**.
+### B. Migrations + seed
 
-### C. Commissioner approves
+1. Apply both SQL migrations (section 3.3).
+2. Run `phase3_local.sql` (section 3.4).
+3. In Supabase → **Table Editor**, spot-check:
+   - `teams` has 12 rows
+   - `contracts` has many active rows with `salary_cents`
+   - `league_settings` has salary cap `35000` ($350)
+   - `rookie_scale` has 27 rows with null salaries
 
-1. Back in the commissioner browser session, open **Team claims**.
-2. Find the pending claim → click **Approve**.
-3. In the owner session, refresh or go to `/` — the dashboard should load (approved member).
+### C. Auth still works (from Phase 2)
 
-### D. Password reset
-
-1. Sign out → **Forgot password**.
-2. Enter the account email → **Send reset link**.
-3. In Supabase → **Authentication** → **Users**, open the user if needed; or check the inbox if Confirm/reset emails are enabled.
-4. Open the reset link → choose a new password on **Update password**.
-
-### E. One account per team
-
-1. Try claiming `ownerone` again from a third account (after it is already approved).  
-   The claim should fail with a clear error that the team is already linked.
+1. `npm run dev`
+2. Sign up as commissioner (`mrossi4099@gmail.com`) and/or claim `ownerone`, etc.
 
 ---
 
@@ -162,31 +169,28 @@ Optional later: install the Supabase CLI and use `supabase db push` instead of p
 
 ```
 src/
-  app/
-    (auth)/            # login, signup, forgot/update password
-    (protected)/       # private app pages + claim / commissioner
-    auth/callback/     # Supabase email/code redirect handler
-    actions/           # Server Actions (auth + claims)
-  components/
-    auth/              # Forms and claim review UI
-    layout/            # Shell, sidebar, mobile tabs
+  app/                 # Auth + protected App Router pages
+  components/          # UI, auth forms, layout
   lib/
     auth/              # Permissions + profile bootstrap
+    rules/             # Pure salary-cap rules engine + Vitest tests
     sleeper/           # Username / league membership lookup
     supabase/          # Browser, server, admin, proxy session helpers
 supabase/
-  migrations/          # SQL migrations (run in Supabase SQL editor)
-  seed/                # Local demo teams
+  migrations/          # SQL migrations (run in order)
+  seed/
+    phase3_local.sql   # Full local fake league (preferred)
+    local_teams.sql    # Teams-only (Phase 2 leftover)
 ```
 
 ---
 
 ## 6. Deploy
 
-Not in Phase 2. Later: Vercel + the same env vars, Auth redirect URLs updated to the production domain, GitHub Actions for the 15-minute sync, and Gmail App Password for email.
+Not in Phase 3. Later: Vercel + the same env vars, Auth redirect URLs updated to the production domain, GitHub Actions for the 15-minute sync, and Gmail App Password for email.
 
 ---
 
 ## Questions?
 
-If something fails, note the exact page, the command (if any), and the error text. Phase 3 adds the data model, rules engine, and tests.
+If something fails, note the exact page, the command (if any), and the error text. Phase 4 adds Sleeper sync.
