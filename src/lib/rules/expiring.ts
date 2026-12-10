@@ -1,6 +1,12 @@
 import { clampMinCents } from "./money";
-import type { CapSettings, PendingExpiringPlayer } from "./types";
+import type {
+  CapSettings,
+  ContractInput,
+  PendingExpiringPlayer,
+} from "./types";
 import { LEAGUE_DEFAULTS } from "./types";
+import { contractCoversSeason, contractSeasonWindow } from "./contracts";
+import { capSpaceCents, deadCapForSeason, salariesForSeason } from "./cap";
 
 /** AAV $0 or missing → minimum salary ($1). */
 export function aavResignSalaryCents(
@@ -20,6 +26,162 @@ export type ExpiringProcessResult = {
   salaryCents: number | null;
   reason: string;
 };
+
+export type ProjectedCapAfterChoices = {
+  teamId: string;
+  season: number;
+  baseSalaryCents: number;
+  deadCapCents: number;
+  resignSalaryCents: number;
+  projectedUsedCents: number;
+  projectedSpaceCents: number;
+  overCap: boolean;
+  resignCount: number;
+  releaseCount: number;
+  pendingCount: number;
+  aavPendingCount: number;
+};
+
+/**
+ * Projected upcoming-season cap after owner re-sign / release choices.
+ * Pending choices are treated as re-sign (the default / Aug 15 auto path).
+ * AAV missing or $0 → minimum salary; still counts toward the projection.
+ */
+export function projectedCapAfterExpiringChoices(args: {
+  teamId: string;
+  upcomingSeason: number;
+  /** Non-expiring contracts (typically status active covering the upcoming season). */
+  contracts: readonly ContractInput[];
+  deadCap: readonly { teamId: string; season: number; amountCents: number }[];
+  pending: readonly PendingExpiringPlayer[];
+  settings?: CapSettings;
+}): ProjectedCapAfterChoices {
+  const settings = args.settings ?? LEAGUE_DEFAULTS;
+  const baseSalaryCents = salariesForSeason(
+    args.contracts.filter((c) => c.status === "active"),
+    args.teamId,
+    args.upcomingSeason,
+  );
+  const deadCapCents = deadCapForSeason(
+    args.deadCap,
+    args.teamId,
+    args.upcomingSeason,
+  );
+
+  let resignSalaryCents = 0;
+  let resignCount = 0;
+  let releaseCount = 0;
+  let pendingCount = 0;
+  let aavPendingCount = 0;
+
+  for (const player of args.pending) {
+    if (player.teamId !== args.teamId) continue;
+    if (player.choice === "release") {
+      releaseCount += 1;
+      continue;
+    }
+    if (player.choice === "pending") pendingCount += 1;
+    else resignCount += 1;
+    if (player.aavCents == null) aavPendingCount += 1;
+    resignSalaryCents += aavResignSalaryCents(
+      player.aavCents,
+      settings.minimumSalaryCents,
+    );
+  }
+
+  const projectedUsedCents =
+    baseSalaryCents + deadCapCents + resignSalaryCents;
+  const projectedSpaceCents = capSpaceCents(
+    projectedUsedCents,
+    settings.salaryCapCents,
+  );
+
+  return {
+    teamId: args.teamId,
+    season: args.upcomingSeason,
+    baseSalaryCents,
+    deadCapCents,
+    resignSalaryCents,
+    projectedUsedCents,
+    projectedSpaceCents,
+    overCap: projectedUsedCents > settings.salaryCapCents,
+    resignCount,
+    releaseCount,
+    pendingCount,
+    aavPendingCount,
+  };
+}
+
+/** Cap room available for August 15 re-signs (excludes pending_expiring salaries). */
+export function availableCapForAugust15(args: {
+  teamId: string;
+  upcomingSeason: number;
+  contracts: readonly ContractInput[];
+  deadCap: readonly { teamId: string; season: number; amountCents: number }[];
+  settings?: CapSettings;
+}): number {
+  const settings = args.settings ?? LEAGUE_DEFAULTS;
+  const used =
+    salariesForSeason(
+      args.contracts.filter((c) => c.status === "active"),
+      args.teamId,
+      args.upcomingSeason,
+    ) +
+    deadCapForSeason(args.deadCap, args.teamId, args.upcomingSeason);
+  return settings.salaryCapCents - used;
+}
+
+export function createAavResignContract(args: {
+  id: string;
+  teamId: string;
+  playerId: string;
+  aavCents: number | null | undefined;
+  upcomingSeason: number;
+  settings?: CapSettings;
+}): ContractInput {
+  const settings = args.settings ?? LEAGUE_DEFAULTS;
+  const window = contractSeasonWindow(
+    args.upcomingSeason,
+    settings.contractLengthSeasons,
+  );
+  return {
+    id: args.id,
+    teamId: args.teamId,
+    playerId: args.playerId,
+    salaryCents: aavResignSalaryCents(
+      args.aavCents,
+      settings.minimumSalaryCents,
+    ),
+    firstSeason: window.firstSeason,
+    lastSeason: window.lastSeason,
+    acquisitionType: "aav_resign",
+    status: "active",
+  };
+}
+
+/** Contracts whose final season was the season that just ended. */
+export function contractsExpiringAfterSeason(
+  contracts: readonly Pick<
+    ContractInput,
+    "id" | "lastSeason" | "status"
+  >[],
+  endedSeason: number,
+): string[] {
+  return contracts
+    .filter(
+      (c) =>
+        c.lastSeason === endedSeason &&
+        (c.status === "active" || c.status === "pending_expiring"),
+    )
+    .map((c) => c.id);
+}
+
+export function contractStillCoversUpcoming(
+  contract: Pick<ContractInput, "firstSeason" | "lastSeason" | "status">,
+  upcomingSeason: number,
+): boolean {
+  return contractCoversSeason(contract, upcomingSeason);
+}
 
 function effectiveAav(
   player: PendingExpiringPlayer,

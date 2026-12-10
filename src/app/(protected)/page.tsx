@@ -75,6 +75,15 @@ export default async function DashboardPage() {
       })
     : null;
 
+  const contractsReadyToExpire = ctx.contracts.filter(
+    (c) => c.status === "active" && c.last_season === ctx.currentSeason,
+  ).length;
+  const suggestNewLeagueYear =
+    isCommissionerRole(profile?.role) &&
+    ctx.phase === "OFFSEASON" &&
+    contractsReadyToExpire > 0 &&
+    pendingExpiring === 0;
+
   return (
     <>
       <AppHeader
@@ -89,9 +98,28 @@ export default async function DashboardPage() {
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:p-6">
         {(violations.length > 0 ||
           pendingExpiring > 0 ||
-          pendingTradeReviews > 0) && (
+          pendingTradeReviews > 0 ||
+          suggestNewLeagueYear) && (
           <section className="space-y-3">
             <h2 className="text-sm font-semibold tracking-tight">Alerts</h2>
+            {suggestNewLeagueYear ? (
+              <Alert>
+                <Clock3 />
+                <AlertTitle>Start the new league year?</AlertTitle>
+                <AlertDescription>
+                  {contractsReadyToExpire} contract
+                  {contractsReadyToExpire === 1 ? "" : "s"} finish after{" "}
+                  {ctx.currentSeason}.{" "}
+                  <Link
+                    href="/commissioner/league-year"
+                    className="underline-offset-2 hover:underline"
+                  >
+                    Open Start New League Year
+                  </Link>{" "}
+                  to clear dead cap and open expiring decisions.
+                </AlertDescription>
+              </Alert>
+            ) : null}
             {violations.length > 0 ? (
               <Alert variant="destructive">
                 <AlertTriangle />
@@ -124,8 +152,13 @@ export default async function DashboardPage() {
                   {pendingExpiring === 1 ? "" : "s"} need a decision
                 </AlertTitle>
                 <AlertDescription>
-                  Re-sign / release choices land in a later phase. Cap math
-                  already treats pending contracts as committed.
+                  <Link
+                    href="/expiring"
+                    className="underline-offset-2 hover:underline"
+                  >
+                    Open expiring contracts
+                  </Link>{" "}
+                  to re-sign, release, or set priority before August 15.
                 </AlertDescription>
               </Alert>
             ) : null}
@@ -158,6 +191,9 @@ export default async function DashboardPage() {
                 {deadline.daysRemaining} day
                 {deadline.daysRemaining === 1 ? "" : "s"} remaining
               </span>
+              <Button asChild variant="outline" size="sm" className="ml-auto">
+                <Link href="/expiring">Expiring contracts</Link>
+              </Button>
             </div>
             <p className="text-muted-foreground mt-2 text-sm">
               Expiring-contract decisions are due August 15 (

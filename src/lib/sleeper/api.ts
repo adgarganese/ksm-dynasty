@@ -110,3 +110,12 @@ export async function fetchNflPlayers(filters?: {
 export async function fetchUserByUsername(username: string) {
   return sleeperFetch<SleeperUser>(`/user/${encodeURIComponent(username)}`);
 }
+
+/** User's NFL leagues for a season (used to find dynasty rollover IDs). */
+export async function fetchUserLeaguesNfl(userId: string, season: number) {
+  return (
+    (await sleeperFetch<SleeperLeague[]>(
+      `/user/${encodeURIComponent(userId)}/leagues/nfl/${season}`,
+    )) ?? []
+  );
+}
