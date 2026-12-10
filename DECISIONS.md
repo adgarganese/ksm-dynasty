@@ -129,11 +129,21 @@ Architecture choices made while building. Prefer updating this file over asking 
 | Bell UI | Header bell + sheet; mark read / mark all | Brief §11 |
 | Violations page | `/commissioner/violations` open + recent resolved | Brief §9.9 |
 
+## Phase 10 (rules page, polish, a11y, mobile)
+
+| Topic | Choice | Why |
+| --- | --- | --- |
+| Rules copy | Pure `buildRulesDocument(settings)` → `/rules` page | Brief §9.10; commissioner setting edits update the page automatically |
+| Starting lineup | Constant in rules copy (not a `league_settings` column) | Lineup is fixed in the brief; avoiding a schema change this late |
+| Mobile tables | Shared `StickyTable` on core + commissioner lists (contracts, rookie scale, violations) | Locked preference: sticky first column + horizontal scroll |
+| Bottom tabs | 14px labels, taller bar, safe-area padding + content offset | Brief: nothing below 14px on mobile; thumb reach |
+| A11y | Skip link, `#main-content` landmarks, stronger muted contrast, sort/focus labels | WCAG AA pass for Phase 10 |
+
 ## Deferred (later phases)
 
-- Rules page, polish, accessibility / mobile pass (Phase 10)
 - Vercel deploy + Gmail App Password go-live checklist (Phase 11)
 - Commissioner role transfer UI
 - Richer player search picker in contract editor
 - Trade UI beyond 3 teams
 - Automated cron for August 15 (manual Run is enough for v1); reminders already ride the 15-min sync
+- Optional: persist starting lineup in `league_settings` if the league ever changes it

@@ -40,7 +40,7 @@ export default async function AavPage() {
         title="AAV upload"
         description="FantasyPros average auction values ($350 budget)"
       />
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-4 md:p-6">
+      <main id="main-content" className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-4 md:p-6">
         <div className="flex justify-end">
           <Button asChild variant="outline" size="sm">
             <Link href="/more">Back</Link>

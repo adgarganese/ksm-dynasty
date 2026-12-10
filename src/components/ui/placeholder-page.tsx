@@ -16,7 +16,7 @@ export function PlaceholderPage({
   return (
     <>
       <AppHeader title={title} description={description} />
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-4 md:p-6">
+      <main id="main-content" className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-4 md:p-6">
         <section className="border-border bg-card rounded-xl border p-5 md:p-6">
           <div className="mb-4 flex flex-wrap items-center gap-2">
             <Badge variant="secondary">Phase 1 shell</Badge>

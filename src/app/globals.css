@@ -64,7 +64,8 @@
   --secondary: oklch(0.94 0.01 250);
   --secondary-foreground: oklch(0.28 0.02 250);
   --muted: oklch(0.945 0.008 250);
-  --muted-foreground: oklch(0.48 0.02 250);
+  /* Darker muted text for WCAG AA contrast on near-white backgrounds */
+  --muted-foreground: oklch(0.42 0.02 250);
   --accent: oklch(0.94 0.03 160);
   --accent-foreground: oklch(0.3 0.08 160);
   --destructive: oklch(0.55 0.2 25);
@@ -133,10 +134,22 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground text-sm md:text-sm;
   }
   html {
     @apply font-sans;
+  }
+  /* Visible keyboard focus for elements without component-level rings */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  /* Prefer component rings; avoid double outline on designed controls */
+  [data-slot="button"]:focus-visible,
+  [data-slot="input"]:focus-visible,
+  [data-slot="textarea"]:focus-visible,
+  a:focus-visible {
+    outline: none;
   }
 }
 

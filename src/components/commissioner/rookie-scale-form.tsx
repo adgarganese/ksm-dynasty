@@ -6,6 +6,11 @@ import {
   updateRookieScaleAction,
   type RookieScaleActionState,
 } from "@/app/actions/rookie-scale";
+import {
+  StickyTable,
+  StickyTd,
+  StickyTh,
+} from "@/components/league/sticky-table";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,42 +57,38 @@ export function RookieScaleForm({ rows }: { rows: RookieScale[] }) {
         </Alert>
       ) : null}
 
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[28rem] border-collapse text-sm">
-          <thead>
-            <tr className="border-border border-b text-left">
-              <th className="sticky left-0 bg-card py-2 pr-3 font-medium">
-                Pick
-              </th>
-              <th className="py-2 font-medium">Salary ($)</th>
+      <StickyTable label="Rookie scale editor" tableClassName="min-w-[20rem]">
+        <thead>
+          <tr>
+            <StickyTh sticky>Pick</StickyTh>
+            <StickyTh>Salary ($)</StickyTh>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.id}>
+              <StickyTd sticky className="font-medium tabular-nums">
+                {slotLabel(row)}
+                <input type="hidden" name="id" value={row.id} />
+              </StickyTd>
+              <StickyTd>
+                <Input
+                  name="salary_dollars"
+                  type="number"
+                  step="0.01"
+                  min={0}
+                  className="max-w-36 tabular-nums"
+                  defaultValue={
+                    row.salary_cents == null ? "" : row.salary_cents / 100
+                  }
+                  placeholder="TBD"
+                  aria-label={`Salary for ${slotLabel(row)}`}
+                />
+              </StickyTd>
             </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.id} className="border-border border-b">
-                <td className="sticky left-0 bg-card py-2 pr-3 font-medium tabular-nums">
-                  {slotLabel(row)}
-                  <input type="hidden" name="id" value={row.id} />
-                </td>
-                <td className="py-2">
-                  <Input
-                    name="salary_dollars"
-                    type="number"
-                    step="0.01"
-                    min={0}
-                    className="max-w-36 tabular-nums"
-                    defaultValue={
-                      row.salary_cents == null ? "" : row.salary_cents / 100
-                    }
-                    placeholder="TBD"
-                    aria-label={`Salary for ${slotLabel(row)}`}
-                  />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </StickyTable>
 
       <div className="space-y-1.5">
         <Label htmlFor="reason">Audit note (required)</Label>

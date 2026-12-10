@@ -2,6 +2,11 @@ export const instant = false;
 
 import Link from "next/link";
 
+import {
+  StickyTable,
+  StickyTd,
+  StickyTh,
+} from "@/components/league/sticky-table";
 import { AppHeader } from "@/components/layout/app-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -49,7 +54,7 @@ export default async function CommissionerViolationsPage() {
     return (
       <>
         <AppHeader title="Violations" description="Commissioner only" />
-        <main className="p-6">
+        <main id="main-content" className="p-6">
           <p className="text-destructive text-sm">{auth.error}</p>
         </main>
       </>
@@ -80,7 +85,7 @@ export default async function CommissionerViolationsPage() {
         title="Violations"
         description="Open and resolved cap / roster violations"
       />
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-4 md:p-6">
+      <main id="main-content" className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-4 md:p-6">
         <section className="flex flex-wrap items-center gap-2">
           <Badge variant="destructive">{open.length} open</Badge>
           <Badge variant="secondary">{resolved.length} resolved (recent)</Badge>
@@ -121,46 +126,44 @@ function ViolationTable(args: {
       {args.rows.length === 0 ? (
         <p className="text-muted-foreground text-sm">{args.empty}</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[40rem] text-left text-sm">
-            <thead className="text-muted-foreground border-border border-b text-xs">
-              <tr>
-                <th className="py-2 pr-3 font-medium">Team</th>
-                <th className="py-2 pr-3 font-medium">Type</th>
-                <th className="py-2 pr-3 font-medium">Season</th>
-                <th className="py-2 pr-3 font-medium">Details</th>
-                <th className="py-2 font-medium">Opened</th>
+        <StickyTable label={args.title}>
+          <thead>
+            <tr>
+              <StickyTh sticky>Team</StickyTh>
+              <StickyTh>Type</StickyTh>
+              <StickyTh>Season</StickyTh>
+              <StickyTh>Details</StickyTh>
+              <StickyTh>Opened</StickyTh>
+            </tr>
+          </thead>
+          <tbody>
+            {args.rows.map((v) => (
+              <tr key={v.id}>
+                <StickyTd sticky>
+                  <Link
+                    href={`/teams/${v.team_id}`}
+                    className="font-medium underline-offset-2 hover:underline"
+                  >
+                    {args.teamName.get(v.team_id) ?? "Team"}
+                  </Link>
+                </StickyTd>
+                <StickyTd className="capitalize">
+                  {violationTypeLabel(v.type)}
+                </StickyTd>
+                <StickyTd className="tabular-nums">{v.season}</StickyTd>
+                <StickyTd className="text-muted-foreground text-sm">
+                  {detailSummary(v.type, v.details)}
+                </StickyTd>
+                <StickyTd className="text-muted-foreground text-sm tabular-nums">
+                  {formatLeagueDateTime(v.opened_at, args.timeZone)}
+                  {v.resolved_at
+                    ? ` · resolved ${formatLeagueDateTime(v.resolved_at, args.timeZone)}`
+                    : null}
+                </StickyTd>
               </tr>
-            </thead>
-            <tbody>
-              {args.rows.map((v) => (
-                <tr key={v.id} className="border-border border-b last:border-0">
-                  <td className="py-2.5 pr-3">
-                    <Link
-                      href={`/teams/${v.team_id}`}
-                      className="font-medium underline-offset-2 hover:underline"
-                    >
-                      {args.teamName.get(v.team_id) ?? "Team"}
-                    </Link>
-                  </td>
-                  <td className="py-2.5 pr-3 capitalize">
-                    {violationTypeLabel(v.type)}
-                  </td>
-                  <td className="py-2.5 pr-3 tabular-nums">{v.season}</td>
-                  <td className="text-muted-foreground py-2.5 pr-3 text-xs">
-                    {detailSummary(v.type, v.details)}
-                  </td>
-                  <td className="text-muted-foreground py-2.5 text-xs tabular-nums">
-                    {formatLeagueDateTime(v.opened_at, args.timeZone)}
-                    {v.resolved_at
-                      ? ` · resolved ${formatLeagueDateTime(v.resolved_at, args.timeZone)}`
-                      : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </StickyTable>
       )}
     </section>
   );

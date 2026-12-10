@@ -25,7 +25,7 @@ export default async function TeamsPage() {
         title="Teams"
         description="Rosters, contracts, and 3-year outlook"
       />
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 p-4 md:p-6">
+      <main id="main-content" className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 p-4 md:p-6">
         {!rows.length ? (
           <p className="text-muted-foreground text-sm">
             No teams found. Seed local data or sync from Sleeper.

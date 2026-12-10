@@ -40,7 +40,7 @@ export default async function PendingClaimPage() {
         title="Waiting for approval"
         description="Commissioner review required"
       />
-      <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-6 p-4 md:p-6">
+      <main id="main-content" className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-6 p-4 md:p-6">
         <section className="border-border bg-card space-y-4 rounded-xl border p-5">
           {claim?.status === "pending" ? (
             <>

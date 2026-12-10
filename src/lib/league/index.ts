@@ -4,4 +4,5 @@ export * from "./labels";
 export * from "./load";
 export * from "./map";
 export * from "./rookie-pick";
+export * from "./rules-copy";
 export * from "./settings";

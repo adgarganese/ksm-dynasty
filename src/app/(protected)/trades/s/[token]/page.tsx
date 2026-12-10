@@ -54,7 +54,7 @@ export default async function SharedTradePage({
         title={bundle.scenario.title?.trim() || "Shared trade"}
         description="Share link — any approved league member can open this scenario"
       />
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:p-6">
+      <main id="main-content" className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:p-6">
         <TradePlanner {...plannerProps} />
       </main>
     </>

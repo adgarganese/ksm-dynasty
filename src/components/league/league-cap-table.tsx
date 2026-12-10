@@ -59,6 +59,7 @@ function SortButton({
 }) {
   const active = sortKey === column;
   const Icon = !active ? ArrowUpDown : asc ? ArrowUp : ArrowDown;
+  const sortState = !active ? "none" : asc ? "ascending" : "descending";
   return (
     <Button
       type="button"
@@ -66,9 +67,18 @@ function SortButton({
       size="sm"
       className="-ml-2 h-7 gap-1 px-2 text-xs font-semibold tracking-wide uppercase"
       onClick={() => onToggle(column)}
+      aria-label={`Sort by ${label}`}
+      aria-pressed={active}
     >
-      {label}
+      <span aria-hidden={false}>{label}</span>
       <Icon className="size-3.5 opacity-70" aria-hidden />
+      <span className="sr-only">
+        {sortState === "none"
+          ? "not sorted"
+          : sortState === "ascending"
+            ? "sorted ascending"
+            : "sorted descending"}
+      </span>
     </Button>
   );
 }

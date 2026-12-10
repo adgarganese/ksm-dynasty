@@ -9,6 +9,11 @@ import {
   upsertDeadCapAction,
   type ContractActionState,
 } from "@/app/actions/contracts";
+import {
+  StickyTable,
+  StickyTd,
+  StickyTh,
+} from "@/components/league/sticky-table";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -110,47 +115,53 @@ export function ContractsPanel({
     <div className="space-y-8">
       <section className="space-y-3">
         <h2 className="text-sm font-semibold">Active / recent contracts</h2>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[40rem] border-collapse text-sm">
-            <thead>
-              <tr className="border-border border-b text-left">
-                <th className="sticky left-0 bg-card py-2 pr-3">Player</th>
-                <th className="py-2 pr-3">Team</th>
-                <th className="py-2 pr-3">Salary</th>
-                <th className="py-2 pr-3">Seasons</th>
-                <th className="py-2 pr-3">Type</th>
-                <th className="py-2">Status</th>
+        <StickyTable label="Contracts">
+          <thead>
+            <tr>
+              <StickyTh sticky>Player</StickyTh>
+              <StickyTh>Team</StickyTh>
+              <StickyTh>Salary</StickyTh>
+              <StickyTh>Seasons</StickyTh>
+              <StickyTh>Type</StickyTh>
+              <StickyTh>Status</StickyTh>
+            </tr>
+          </thead>
+          <tbody>
+            {contracts.map((c) => (
+              <tr
+                key={c.id}
+                className="hover:bg-muted/40 cursor-pointer"
+                onClick={() => setSelectedId(c.id)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setSelectedId(c.id);
+                  }
+                }}
+                tabIndex={0}
+                aria-label={`Select contract for ${c.player?.full_name ?? c.player_id}`}
+              >
+                <StickyTd sticky className="font-medium">
+                  {c.player?.full_name ?? c.player_id}
+                  {c.on_ir ? (
+                    <Badge className="ml-2" variant="secondary">
+                      IR
+                    </Badge>
+                  ) : null}
+                </StickyTd>
+                <StickyTd>{c.team?.name ?? "—"}</StickyTd>
+                <StickyTd className="tabular-nums font-medium">
+                  <span data-money>{formatDollarsFromCents(c.salary_cents)}</span>
+                </StickyTd>
+                <StickyTd className="tabular-nums">
+                  {c.first_season}–{c.last_season}
+                </StickyTd>
+                <StickyTd>{c.acquisition_type}</StickyTd>
+                <StickyTd>{c.status}</StickyTd>
               </tr>
-            </thead>
-            <tbody>
-              {contracts.map((c) => (
-                <tr
-                  key={c.id}
-                  className="border-border hover:bg-muted/40 cursor-pointer border-b"
-                  onClick={() => setSelectedId(c.id)}
-                >
-                  <td className="sticky left-0 bg-card py-2 pr-3 font-medium">
-                    {c.player?.full_name ?? c.player_id}
-                    {c.on_ir ? (
-                      <Badge className="ml-2" variant="secondary">
-                        IR
-                      </Badge>
-                    ) : null}
-                  </td>
-                  <td className="py-2 pr-3">{c.team?.name ?? "—"}</td>
-                  <td className="py-2 pr-3 tabular-nums" data-money>
-                    {formatDollarsFromCents(c.salary_cents)}
-                  </td>
-                  <td className="py-2 pr-3 tabular-nums">
-                    {c.first_season}–{c.last_season}
-                  </td>
-                  <td className="py-2 pr-3">{c.acquisition_type}</td>
-                  <td className="py-2">{c.status}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </StickyTable>
       </section>
 
       <section className="border-border bg-card space-y-4 rounded-xl border p-5">

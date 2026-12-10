@@ -43,7 +43,7 @@ export default async function August15Page() {
           </div>
         }
       />
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 md:p-6">
+      <main id="main-content" className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 md:p-6">
         <August15Panel initialPreview={initialPreview} />
       </main>
     </>

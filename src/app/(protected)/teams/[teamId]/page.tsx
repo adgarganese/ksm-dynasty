@@ -136,7 +136,7 @@ export default async function TeamDetailPage({
         title={team.name}
         description={`Season ${ctx.currentSeason} · ${ctx.phase === "IN_SEASON" ? "In season" : "Offseason"}`}
       />
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 p-4 md:p-6">
+      <main id="main-content" className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 p-4 md:p-6">
         <div className="flex justify-end">
           <Button asChild variant="outline" size="sm">
             <Link href="/teams">All teams</Link>

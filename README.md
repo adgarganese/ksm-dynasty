@@ -2,7 +2,7 @@
 
 Salary-cap companion site for our 12-team Sleeper dynasty league. Sleeper stays the source of truth for rosters and trades; this site adds contracts, the $350 hard cap, dead cap, and commissioner tools.
 
-**Phase 9 status:** Email `sendEmail()` (Gmail or dry-run), in-app notification bell, violation open/resolve emails, trade/expiring/discrepancy triggers, and commissioner violations list. Phases 1–8 remain in place.
+**Phase 10 status:** League rules page (live from settings), UI polish, WCAG AA accessibility pass, and mobile pass (sticky tables + bottom tabs). Phases 1–9 remain in place.
 
 ---
 
@@ -361,24 +361,51 @@ Includes preference gating (violations always email), dry-run vs Gmail transport
 
 ---
 
-## 10. Folder map
+## 10. How Andrew tests Phase 10 (rules, polish, a11y, mobile)
+
+### A. Unit tests
+
+```bash
+npm test
+```
+
+Includes `buildRulesDocument` cases (live settings values + defaults when settings are missing).
+
+### B. League rules page
+
+1. Finish earlier setup (migrations + optional seed). `npm run dev` → sign in as an approved member.
+2. Open **More → League rules** (`/rules`), or **League rules** in the desktop sidebar.
+3. Confirm the page explains cap, contracts, dead cap, rookie scale, expiring contracts, trades, and compliance in plain English, with amounts matching your settings (default seed: **$350** cap, **August 15**, etc.).
+4. As commissioner: **More → League settings** → change something obvious (e.g. salary cap to `$360`, or deadline day) → save with an audit note → reload `/rules` and confirm the copy updated.
+5. Jump links at the top of the rules page should scroll to each section.
+
+### C. Polish / accessibility / mobile
+
+1. On a phone or narrow browser window: bottom tabs show **Dashboard / Teams / Players / Trades / More** with readable labels; content clears the tab bar (including safe-area).
+2. Wide tables (dashboard cap table, team roster, players, draft picks, commissioner contracts / rookie scale / violations) scroll horizontally with a **sticky first column**.
+3. Keyboard: Tab to **Skip to main content**, then into nav and tables; focus rings should stay visible. Cap table sort buttons announce sort state.
+4. Toggle light/dark and spot-check money colors still have icons/labels (not color alone).
+
+---
+
+## 11. Folder map
 
 ```
 src/
   app/
     api/cron/                    # Protected sync + players routes
     actions/                     # Auth, claims, sync, settings, contracts, import, AAV, trades, expiring, notifications
-    (protected)/                 # Dashboard, teams, players, trades, expiring, transactions, draft picks
+    (protected)/                 # Dashboard, teams, players, trades, expiring, transactions, draft picks, rules
     (protected)/commissioner/    # Settings, contracts, import, AAV, violations, league-year, august-15, sync, claims, trades
     (protected)/audit/           # Read-only audit log
-  components/league/             # Cap table, sticky tables, bid helper UI, outlook
+  components/league/             # Cap table, sticky tables, rules document, bid helper UI, outlook
   components/expiring/           # Deadline banner, team panel, year wizard, August 15
   components/trades/             # Planner, projection, My Trades, review queue
   components/notifications/      # Bell + email preference form
   lib/
     email/                       # sendEmail() + dry-run transport
     notifications/               # deliverNotifications, kinds, reminders
-    league/                      # Cap status, loaders, labels for core pages
+    league/                      # Cap status, loaders, labels, rules copy
     expiring/                    # Expiring loaders, Start New Year, August 15 runners
     trades/                      # Trade loaders + planner props
     sleeper/                     # Typed Sleeper client
@@ -395,7 +422,7 @@ vercel.json                      # Daily player DB cron
 
 ---
 
-## 11. Deploy
+## 12. Deploy
 
 Partial (workflow + vercel cron files). Full Vercel go-live checklist stays in the final deployment phase.
 
@@ -403,4 +430,4 @@ Partial (workflow + vercel cron files). Full Vercel go-live checklist stays in t
 
 ## Questions?
 
-If something fails, note the exact page, the command (if any), and the error text. Phase 10 is rules page + polish.
+If something fails, note the exact page, the command (if any), and the error text. Phase 11 is deployment.
