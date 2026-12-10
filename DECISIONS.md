@@ -80,8 +80,20 @@ Architecture choices made while building. Prefer updating this file over asking 
 | Contract editor | Manual player ID + team select (search polish later) | Enough for adjustments; import covers bulk |
 | Role transfer | Still deferred | Brief lists it under commissioner tools; not required for part 1 |
 
+## Phase 6 (core pages)
+
+| Topic | Choice | Why |
+| --- | --- | --- |
+| Cap status | Compliant / Near (< $15 space) / Over; badge + money color | Brief §8; never color alone |
+| Mobile tables | Sticky first column + horizontal scroll | Locked preference over card walls |
+| Bid helper | Reuses `freeAgentBidHelper`; FAAB = empty cap space | Locked preference / rules engine |
+| Outlook chart | CSS bars for committed + projected rookies (midpoint when range) | Simple, no chart library |
+| Transactions | `transactions_processed` log with team/type/season filters | Brief §9.6; ignored/baseline rows hidden |
+| Draft picks | Team×season grid + read-only rookie scale; commissioner edit link | Brief §9.7 |
+| Trade-review alerts | Deferred to Phase 7 (typed table not wired in client types yet) | Avoid half-built queue UI |
+
 ## Deferred (later phases)
 
-- Cap UI / core pages, trade tool, expiring + league year, notifications, Vercel deploy polish
+- Trade tool, expiring + league year, notifications, Vercel deploy polish
 - Commissioner role transfer UI
 - Richer player search picker in contract editor
