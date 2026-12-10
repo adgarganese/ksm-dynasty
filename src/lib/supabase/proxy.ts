@@ -13,6 +13,8 @@ const PUBLIC_PATHS = new Set([
 function isPublicPath(pathname: string) {
   if (PUBLIC_PATHS.has(pathname)) return true;
   if (pathname.startsWith("/auth/")) return true;
+  // Cron routes authenticate via CRON_SECRET, not a user session.
+  if (pathname.startsWith("/api/cron/")) return true;
   return false;
 }
 

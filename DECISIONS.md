@@ -49,8 +49,25 @@ Architecture choices made while building. Prefer updating this file over asking 
 | Seed | `supabase/seed/phase3_local.sql` only — fake teams/players/contracts | Never points at a real `SLEEPER_LEAGUE_ID` |
 | Trade UI limit | Schema allows multi-team; UI still 2–3 later | Matches locked design decision |
 
+## Phase 4 (Sleeper sync)
+
+| Topic | Choice | Why |
+| --- | --- | --- |
+| API client | Shared `sleeperFetch` with retries/backoff; field names matched to docs.sleeper.com | Brief §6; avoid brittle ad-hoc fetches |
+| Player DB | Daily refresh of QB/RB/WR/TE via filtered `/players/nfl?position=`; stubs for missing IDs | Large file; at most once/day; only positions we use |
+| Taxi | Present on Sleeper rosters for **presence reconcile only**; never counted toward 28/6 | Locked: no taxi squad |
+| Baseline gate | Until `league_settings.baseline_timestamp` is set, complete transactions are stored as `ignored_reason=awaiting_baseline` and do **not** create/modify contracts | Prevents duplicate contracts before spreadsheet import (Phase 5) |
+| Transaction legs | Fetch rounds `0..max(18, currentWeek+1)`, de-dupe by `transaction_id` | Covers offseason + in-season without missing legs |
+| FAAB bid | Sleeper `settings.waiver_bid` is dollars → `* 100` cents | Matches integer-cent money model |
+| Commissioner txns | Applied like FA add/drop **and** queued as discrepancy `commissioner_transaction` | Brief Review Queue without a separate table |
+| Trade FAAB | `waiver_budget` moves open `trade_faab_review` discrepancies | Commissioner awareness; no separate FAAB budget |
+| Rookie drafts | `source_transaction_id = draft:{draft_id}:{pick_no}`; skip if scale unset → discrepancy | Idempotent; scale editable in Phase 5 |
+| Cron auth | `Authorization: Bearer CRON_SECRET` or `x-cron-secret`; `/api/cron/*` public in proxy | GitHub Actions + Vercel cron cannot use user cookies |
+| Schedulers | GitHub Actions every 15 min → `/api/cron/sync`; Vercel daily cron → `/api/cron/players` | Brief §2 / §6.4 (Hobby daily limit) |
+| Violations | Recomputed after sync into `violations` rows; **no email yet** | Notifications are Phase 9 |
+| Sync UI | Commissioner `/commissioner/sync` + header “Last synced” | Brief Sync now + history |
+
 ## Deferred (later phases)
 
-- Sleeper sync + cron
-- Cap UI, trade tool, full commissioner tools, notifications, Vercel deploy
+- Cap UI, trade tool, full commissioner tools (settings/import/AAV), notifications, Vercel deploy polish
 - Commissioner role transfer UI (settings)
