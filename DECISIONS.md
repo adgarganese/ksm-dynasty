@@ -104,9 +104,22 @@ Architecture choices made while building. Prefer updating this file over asking 
 | Notifications | Insert `notifications` rows via service role on submit/resolve; **no email / bell UI yet** | Phase 9 owns delivery UX |
 | Does not execute | Planner never writes Sleeper; copy reminds owners to complete in Sleeper after approval | Brief §5.7 / out of scope |
 
+## Phase 8 (expiring contracts + league year)
+
+| Topic | Choice | Why |
+| --- | --- | --- |
+| Decision default | Create `expiring_decisions` as **resign** on Start New League Year | Brief §5.8: re-sign is the default |
+| Priority UI | Drag-and-drop + up/down buttons; explicit Save | Mobile-friendly; no new DnD dependency |
+| Projected cap | Treat pending as re-sign at AAV (or $1); releases omitted | Matches Aug 15 auto path owners see coming |
+| New league year writes | Service-role admin after commissioner check | Multi-table transaction-like sequence + RLS insert limits on decisions |
+| Sleeper rollover | Auto-find via `previous_league_id` on owner leagues; manual override required field | Brief §6.3; local seed may leave ID blank |
+| August 15 | Commissioner Preview + Run (type RUN); in-app notifications only | Email / bell UI is Phase 9 |
+| Old contracts | Re-sign → `expired` + new `aav_resign`; release → `released` | Keeps history; unique source id `aav_resign:{oldId}:{season}` |
+
 ## Deferred (later phases)
 
-- Expiring + league year, notifications bell/email, Vercel deploy polish
+- Notifications bell/email delivery UX, Vercel deploy polish
 - Commissioner role transfer UI
 - Richer player search picker in contract editor
 - Trade UI beyond 3 teams
+- Automated cron for August 15 (manual Run is enough for v1)

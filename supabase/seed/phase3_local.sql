@@ -380,4 +380,36 @@ cross join generate_series(1, 5) as round
 where t.sleeper_owner_id like 'seed_owner_%'
 on conflict (season, round, original_team_id) do nothing;
 
+-- ---------------------------------------------------------------------------
+-- Sample AAV values for 2027 (players whose contracts end after 2026)
+-- Used to exercise Phase 8 expiring / August 15 without a CSV upload.
+-- ---------------------------------------------------------------------------
+insert into public.aav_uploads (season, file_name, row_count, notes)
+select 2027, 'phase3_local_seed.csv', 0, 'LOCAL SEED AAV for Phase 8'
+where not exists (
+  select 1 from public.aav_uploads u
+  where u.season = 2027 and u.file_name = 'phase3_local_seed.csv'
+);
+
+insert into public.aav_values (season, player_id, value_cents, upload_id)
+select
+  2027,
+  c.player_id,
+  -- Vary AAV: roughly 60–140% of old salary, min $1
+  greatest(100, (c.salary_cents * (70 + (abs(hashtext(c.player_id)) % 71)) / 100)),
+  u.id
+from public.contracts c
+join public.aav_uploads u
+  on u.season = 2027 and u.file_name = 'phase3_local_seed.csv'
+where c.status = 'active'
+  and c.last_season = 2026
+on conflict (season, player_id, upload_id) do update
+set value_cents = excluded.value_cents;
+
+update public.aav_uploads u
+set row_count = (
+  select count(*)::int from public.aav_values v where v.upload_id = u.id
+)
+where u.season = 2027 and u.file_name = 'phase3_local_seed.csv';
+
 commit;

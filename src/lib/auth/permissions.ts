@@ -78,3 +78,21 @@ export function canSubmitTradeForReview(
 export function canReviewTrades(profile: Pick<Profile, "role"> | null) {
   return isCommissionerRole(profile?.role);
 }
+
+/** Owners edit own team only; commissioner any team. */
+export function canEditExpiringDecisions(
+  profile: Pick<Profile, "role" | "team_id"> | null,
+  teamId: string,
+) {
+  if (!profile || !isApprovedMember(profile)) return false;
+  if (isCommissionerRole(profile.role)) return true;
+  return profile.team_id === teamId;
+}
+
+export function canStartNewLeagueYear(profile: Pick<Profile, "role"> | null) {
+  return isCommissionerRole(profile?.role);
+}
+
+export function canRunAugust15Processing(profile: Pick<Profile, "role"> | null) {
+  return isCommissionerRole(profile?.role);
+}

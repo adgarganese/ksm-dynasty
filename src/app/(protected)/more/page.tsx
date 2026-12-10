@@ -40,6 +40,9 @@ export default async function MorePage() {
           <h2 className="text-sm font-semibold">League</h2>
             <div className="flex flex-wrap gap-2">
               <Button asChild variant="outline">
+                <Link href="/expiring">Expiring contracts</Link>
+              </Button>
+              <Button asChild variant="outline">
                 <Link href="/trades">Trades</Link>
               </Button>
               <Button asChild variant="outline">
@@ -58,8 +61,8 @@ export default async function MorePage() {
           <section className="border-border bg-card space-y-3 rounded-xl border p-5">
             <h2 className="text-sm font-semibold">Commissioner</h2>
             <p className="text-muted-foreground text-sm">
-              Settings, contracts, rookie scale, spreadsheet import, AAV upload,
-              sync, claims, and trade review.
+              Settings, contracts, imports, sync, claims, trade review, Start New
+              League Year, and August 15 processing.
             </p>
             <div className="flex flex-wrap gap-2">
               <Button asChild>
@@ -76,6 +79,12 @@ export default async function MorePage() {
               </Button>
               <Button asChild variant="outline">
                 <Link href="/commissioner/aav">AAV upload</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/commissioner/league-year">Start new league year</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/commissioner/august-15">August 15 processing</Link>
               </Button>
               <Button asChild variant="outline">
                 <Link href="/commissioner/sync">Sleeper sync</Link>

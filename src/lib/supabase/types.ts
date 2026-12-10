@@ -245,6 +245,18 @@ export type AavValue = {
   created_at: string;
 };
 
+export type ExpiringDecision = {
+  id: string;
+  contract_id: string;
+  season: number;
+  choice: ExpiringChoice;
+  priority: number | null;
+  decided_by: string | null;
+  decided_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type TradeScenario = {
   id: string;
   created_by: string;
@@ -454,6 +466,21 @@ export type Database = {
           Partial<AavValue>;
         Update: Partial<AavValue>;
         Relationships: [];
+      };
+      expiring_decisions: {
+        Row: ExpiringDecision;
+        Insert: Pick<ExpiringDecision, "contract_id" | "season"> &
+          Partial<ExpiringDecision>;
+        Update: Partial<ExpiringDecision>;
+        Relationships: [
+          {
+            foreignKeyName: "expiring_decisions_contract_id_fkey";
+            columns: ["contract_id"];
+            isOneToOne: false;
+            referencedRelation: "contracts";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       trade_scenarios: {
         Row: TradeScenario;

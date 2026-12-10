@@ -2,7 +2,7 @@
 
 Salary-cap companion site for our 12-team Sleeper dynasty league. Sleeper stays the source of truth for rosters and trades; this site adds contracts, the $350 hard cap, dead cap, and commissioner tools.
 
-**Phase 7 status:** Trade planner (2–3 teams), before/after cap + roster counts, save/share links, My Trades, and commissioner Trade Review Queue. Does **not** execute trades in Sleeper. Phases 1–6 remain in place.
+**Phase 8 status:** Expiring contracts page (re-sign / release / priority), countdown + projected cap, Start New League Year wizard, and August 15 preview/run. Phases 1–7 remain in place.
 
 ---
 
@@ -298,20 +298,51 @@ Remember: after approval, owners still complete the trade **in Sleeper**. This s
 
 ---
 
-## 8. Folder map
+## 8. How Andrew tests Phase 8 (expiring + league year)
+
+### A. Unit tests
+
+```bash
+npm test
+```
+
+Includes August 15 priority/cap cases plus projected-cap / rollover helpers.
+
+### B. Local flow (Phase 3 seed)
+
+1. Finish Phase 2–3 setup (migrations + `supabase/seed/phase3_local.sql`). Seed includes sample **2027 AAV** rows for players whose contracts end after 2026.
+2. Sign in as commissioner → **More → Start new league year** (`/commissioner/league-year`).
+3. Read the preview (expiring counts, dead cap clear, draft-pick window). Leave Sleeper ID blank for local seed, or paste a rollover ID.
+4. Type **START** and confirm. Expect: season advances to 2027 offseason, ending-2026 contracts become `pending_expiring`, dead cap for 2026 cleared.
+5. Open **Expiring contracts** (`/expiring` or dashboard alert/link).
+6. As an owner of a team with expirings (or as commissioner on any team): choose **Re-sign** / **Release**, drag or use arrows for priority, **Save priority order**. Confirm projected cap updates.
+7. Commissioner: **More → August 15 processing** → review the preview (who re-signs vs releases if nothing changes) → type **RUN**.
+8. Confirm released players show as released and owners see the Sleeper drop reminder; re-signed players get a new 3-year `aav_resign` contract. Check `/audit` for both commissioner actions.
+
+Optional: set the current season phase to `OFFSEASON` in Supabase before step 2 so the dashboard “Start the new league year?” alert appears.
+
+### C. With a real Sleeper league
+
+After the championship, the wizard tries to find the new league ID via `previous_league_id`. Always confirm the ID before START. Then run Sync now so rosters match the new season.
+
+---
+
+## 9. Folder map
 
 ```
 src/
   app/
     api/cron/                    # Protected sync + players routes
-    actions/                     # Auth, claims, sync, settings, contracts, import, AAV, trades
-    (protected)/                 # Dashboard, teams, players, trades, transactions, draft picks
-    (protected)/commissioner/    # Settings, contracts, rookie scale, import, AAV, sync, claims, trades
+    actions/                     # Auth, claims, sync, settings, contracts, import, AAV, trades, expiring, league-year
+    (protected)/                 # Dashboard, teams, players, trades, expiring, transactions, draft picks
+    (protected)/commissioner/    # Settings, contracts, import, AAV, league-year, august-15, sync, claims, trades
     (protected)/audit/           # Read-only audit log
   components/league/             # Cap table, sticky tables, bid helper UI, outlook
+  components/expiring/           # Deadline banner, team panel, year wizard, August 15
   components/trades/             # Planner, projection, My Trades, review queue
   lib/
     league/                      # Cap status, loaders, labels for core pages
+    expiring/                    # Expiring loaders, Start New Year, August 15 runners
     trades/                      # Trade loaders + planner props
     sleeper/                     # Typed Sleeper client
     sync/                        # League sync engine
@@ -327,7 +358,7 @@ vercel.json                      # Daily player DB cron
 
 ---
 
-## 9. Deploy
+## 10. Deploy
 
 Partial (workflow + vercel cron files). Full Vercel go-live checklist stays in the final deployment phase.
 
@@ -335,4 +366,4 @@ Partial (workflow + vercel cron files). Full Vercel go-live checklist stays in t
 
 ## Questions?
 
-If something fails, note the exact page, the command (if any), and the error text. Phase 8 builds expiring contracts + Start New League Year.
+If something fails, note the exact page, the command (if any), and the error text. Phase 9 builds notifications (email + in-app bell).
