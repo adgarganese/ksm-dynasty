@@ -33,9 +33,24 @@ Architecture choices made while building. Prefer updating this file over asking 
 | Mutations              | Server Actions + Zod; claim approve uses service role after commissioner check           | Avoid brittle client RLS for multi-table approve                   |
 | Route groups           | `(auth)` without app chrome; `(protected)` with shell                                    | Login pages stay focused                                           |
 
+## Phase 3 (data model + rules engine)
+
+| Topic | Choice | Why |
+| --- | --- | --- |
+| Money unit | Integer **cents** (`$350` → `35000`, `$10` → `1000`) | Brief; half-dollar dead cap (e.g. `$7.50` = `750`) |
+| No taxi | Omitted from schema / roster counts | Locked preference: 28 active + 6 IR only |
+| Cap settings | `league_settings` singleton row (unique on `(true)`) | Never hardcode rules inputs; seed/local override safe |
+| IR on contracts | `contracts.on_ir` boolean | Cap math needs IR until Phase 4 owns live roster state from Sleeper |
+| Sync idempotency | Unique `(source_transaction_id, player_id)` on **active** contracts + `transactions_processed` | Supports Section 12 tests 17–18; sync wires this in Phase 4 |
+| Baseline | `league_settings.baseline_timestamp` | Spreadsheet import (Phase 5) sets it; rules gate ignores older txns |
+| Rookie scale | Rows for 1.01–2.12 + rounds 3–5 flat; `salary_cents` nullable | Placeholders until commissioner enters values |
+| Rules module | Pure functions in `src/lib/rules/` + Vitest | Brief §5 / §12; no DB I/O in the engine |
+| FAAB | Bid helper max = empty **cap space** (min `$1` when bidding possible) | Locked: no separate FAAB budget |
+| Seed | `supabase/seed/phase3_local.sql` only — fake teams/players/contracts | Never points at a real `SLEEPER_LEAGUE_ID` |
+| Trade UI limit | Schema allows multi-team; UI still 2–3 later | Matches locked design decision |
+
 ## Deferred (later phases)
 
-- Rules engine + Vitest
 - Sleeper sync + cron
 - Cap UI, trade tool, full commissioner tools, notifications, Vercel deploy
 - Commissioner role transfer UI (settings)
