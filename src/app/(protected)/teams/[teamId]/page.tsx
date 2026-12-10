@@ -2,6 +2,7 @@ export const instant = false;
 
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AlertTriangle } from "lucide-react";
 
 import { CapBar } from "@/components/league/cap-bar";
 import { CapStatusBadge } from "@/components/league/cap-status-badge";
@@ -15,12 +16,14 @@ import {
 } from "@/components/league/sticky-table";
 import { TeamAvatar } from "@/components/league/team-avatar";
 import { AppHeader } from "@/components/layout/app-header";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatLeagueDateTime } from "@/lib/format";
 import { acquisitionLabel } from "@/lib/league/labels";
 import {
   loadLeagueContext,
+  loadOpenViolations,
   loadTeamContracts,
   loadTeamDeadCap,
   loadTeamDraftPicks,
@@ -29,6 +32,7 @@ import {
   draftPickSalaryDisplay,
   projectedRookieSalaryCents,
 } from "@/lib/league/rookie-pick";
+import { violationTypeLabel } from "@/lib/notifications";
 import { contractYearOf, threeYearOutlook } from "@/lib/rules";
 import { createClient } from "@/lib/supabase/server";
 import type { PlayerPosition } from "@/lib/supabase/types";
@@ -54,7 +58,7 @@ export default async function TeamDetailPage({
   const team = ctx.teams.find((t) => t.id === teamId);
   if (!team) notFound();
 
-  const [contracts, deadCap, picks] = await Promise.all([
+  const [contracts, deadCap, picks, openViolations] = await Promise.all([
     loadTeamContracts(teamId),
     loadTeamDeadCap(teamId, ctx.currentSeason),
     loadTeamDraftPicks(teamId, [
@@ -62,7 +66,9 @@ export default async function TeamDetailPage({
       ctx.currentSeason + 1,
       ctx.currentSeason + 2,
     ]),
+    loadOpenViolations(ctx.currentSeason),
   ]);
+  const teamViolations = openViolations.filter((v) => v.team_id === teamId);
 
   const outlook = threeYearOutlook({
     teamId,
@@ -136,6 +142,24 @@ export default async function TeamDetailPage({
             <Link href="/teams">All teams</Link>
           </Button>
         </div>
+
+        {teamViolations.length > 0 ? (
+          <Alert variant="destructive">
+            <AlertTriangle />
+            <AlertTitle>
+              {teamViolations.length} open violation
+              {teamViolations.length === 1 ? "" : "s"}
+            </AlertTitle>
+            <AlertDescription>
+              This team is currently{" "}
+              {teamViolations
+                .map((v) => violationTypeLabel(v.type))
+                .join(", ")}
+              . The commissioner and owner handle enforcement; the site only
+              reports.
+            </AlertDescription>
+          </Alert>
+        ) : null}
 
         <section className="border-border from-primary/10 via-background to-background space-y-4 rounded-xl border bg-gradient-to-br p-5">
           <div className="flex flex-wrap items-start gap-4">

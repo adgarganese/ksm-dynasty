@@ -49,6 +49,17 @@ export function getCronSecret() {
   return secret && secret.length > 0 ? secret : null;
 }
 
+export function getGmailUser() {
+  const user = process.env.GMAIL_USER?.trim();
+  return user && user.length > 0 ? user : null;
+}
+
+export function hasGmailCredentials() {
+  return Boolean(
+    process.env.GMAIL_USER?.trim() && process.env.GMAIL_APP_PASSWORD?.trim(),
+  );
+}
+
 export function hasSupabasePublicEnv() {
   return Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_URL &&

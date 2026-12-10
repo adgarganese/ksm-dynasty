@@ -298,22 +298,20 @@ export async function runAugust15(args: {
     }
   }
 
-  // Notify affected owners + commissioner (in-app; email Phase 9)
-  const { data: owners } = await admin
-    .from("profiles")
-    .select("id, team_id")
-    .in(
-      "team_id",
-      preview.teams.map((t) => t.teamId),
-    );
-  const { data: commissioners } = await admin
-    .from("profiles")
-    .select("id")
-    .eq("role", "commissioner");
+  // Notify affected owners + commissioner (in-app + email)
+  const {
+    deliverNotifications,
+    listCommissionerIds,
+    listOwnerIdsForTeams,
+  } = await import("@/lib/notifications");
+  const owners = await listOwnerIdsForTeams(
+    preview.teams.map((t) => t.teamId),
+  );
+  const commissionerIds = await listCommissionerIds();
 
-  const notifications: Array<{
-    user_id: string;
-    kind: string;
+  const drafts: Array<{
+    userId: string;
+    kind: "august_15_results";
     title: string;
     body: string;
     href: string;
@@ -322,12 +320,12 @@ export async function runAugust15(args: {
 
   for (const team of preview.teams) {
     const released = team.results.filter((r) => r.action === "release");
-    const ownerIds = (owners ?? [])
+    const ownerIds = owners
       .filter((o) => o.team_id === team.teamId)
       .map((o) => o.id);
     for (const userId of ownerIds) {
-      notifications.push({
-        user_id: userId,
+      drafts.push({
+        userId,
         kind: "august_15_results",
         title: `August 15 results — ${team.teamName}`,
         body: `${team.resignCount} re-signed, ${team.releaseCount} released. Drop released players in Sleeper.`,
@@ -340,9 +338,9 @@ export async function runAugust15(args: {
     }
   }
 
-  for (const c of commissioners ?? []) {
-    notifications.push({
-      user_id: c.id,
+  for (const userId of commissionerIds) {
+    drafts.push({
+      userId,
       kind: "august_15_results",
       title: "August 15 processing complete",
       body: `${resignCount} re-signed, ${releaseCount} released across the league.`,
@@ -351,8 +349,8 @@ export async function runAugust15(args: {
     });
   }
 
-  if (notifications.length) {
-    await admin.from("notifications").insert(notifications);
+  if (drafts.length) {
+    await deliverNotifications(drafts);
   }
 
   return {

@@ -1,4 +1,9 @@
 import {
+  deliverNotifications,
+  listCommissionerIds,
+  maybeSendExpiringReminders,
+} from "@/lib/notifications";
+import {
   fetchAllLeagueTransactions,
   fetchLeagueRosters,
   fetchLeagueUsers,
@@ -212,13 +217,48 @@ export async function runLeagueSync(args: {
     counts.discrepanciesCreated = disc.created;
     counts.discrepanciesOpen = disc.open;
 
+    const teamNames = new Map(teams.map((t) => [t.id, t.name]));
     const viol = await recomputeViolations({
       teamIds: teams.map((t) => t.id),
       season: ctx.seasonYear,
       settings: ctx.capSettings,
+      teamNames,
     });
     counts.violationsOpened = viol.opened;
     counts.violationsResolved = viol.resolved;
+    counts.notificationsCreated =
+      (counts.notificationsCreated ?? 0) + viol.notified;
+
+    // At most one discrepancy email per sync when new items appear.
+    if (disc.created > 0) {
+      const commissionerIds = await listCommissionerIds();
+      const batch = await deliverNotifications(
+        commissionerIds.map((userId) => ({
+          userId,
+          kind: "discrepancy_batch" as const,
+          title: `${disc.created} new sync discrepanc${disc.created === 1 ? "y" : "ies"}`,
+          body: `${disc.open} open total. Review suggested fixes on the sync page.`,
+          href: "/commissioner/sync",
+          payload: {
+            created: disc.created,
+            open: disc.open,
+            sync_run_id: run.id,
+          },
+        })),
+      );
+      counts.notificationsCreated =
+        (counts.notificationsCreated ?? 0) + batch.created;
+    }
+
+    const reminders = await maybeSendExpiringReminders({
+      phase: ctx.phase,
+      deadlineMonth: ctx.settings.expiring_decision_month,
+      deadlineDay: ctx.settings.expiring_decision_day,
+      timeZone: ctx.settings.league_timezone,
+    });
+    counts.remindersSent = reminders.sent7d + reminders.sent1d;
+    counts.notificationsCreated =
+      (counts.notificationsCreated ?? 0) + (counts.remindersSent ?? 0);
 
     const finishedAt = new Date().toISOString();
     const { error: finishError } = await admin

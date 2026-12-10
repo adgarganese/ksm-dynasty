@@ -385,7 +385,7 @@ export async function runNewLeagueYear(args: {
     draftPicksCreated = toInsert.length;
   }
 
-  // 7) Notify owners with pending decisions (in-app; email is Phase 9)
+  // 7) Notify owners with pending decisions (in-app + email)
   if (pendingIds.length) {
     const pendingTeamIds = [
       ...new Set(
@@ -394,15 +394,15 @@ export async function runNewLeagueYear(args: {
           .map((c) => c.team_id),
       ),
     ];
-    const { data: owners } = await admin
-      .from("profiles")
-      .select("id, team_id")
-      .in("team_id", pendingTeamIds);
-    if (owners?.length) {
-      await admin.from("notifications").insert(
+    const { deliverNotifications, listOwnerIdsForTeams } = await import(
+      "@/lib/notifications"
+    );
+    const owners = await listOwnerIdsForTeams(pendingTeamIds);
+    if (owners.length) {
+      await deliverNotifications(
         owners.map((o) => ({
-          user_id: o.id,
-          kind: "expiring_contracts_available",
+          userId: o.id,
+          kind: "expiring_contracts_available" as const,
           title: "Expiring contracts need decisions",
           body: `Re-sign or release before August 15 for the ${upcomingSeason} season.`,
           href: "/expiring",

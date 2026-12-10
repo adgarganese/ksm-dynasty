@@ -45,6 +45,12 @@ export type Profile = {
   display_name: string | null;
   role: UserRole;
   team_id: string | null;
+  /** Opt-in for trade review emails (Phase 9). */
+  email_trades: boolean;
+  /** Opt-in for expiring / August 15 / reminder emails (Phase 9). */
+  email_expiring: boolean;
+  /** Opt-in for discrepancy batch emails (Phase 9). */
+  email_discrepancies: boolean;
   created_at: string;
   updated_at: string;
 };

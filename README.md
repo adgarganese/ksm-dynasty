@@ -2,7 +2,7 @@
 
 Salary-cap companion site for our 12-team Sleeper dynasty league. Sleeper stays the source of truth for rosters and trades; this site adds contracts, the $350 hard cap, dead cap, and commissioner tools.
 
-**Phase 8 status:** Expiring contracts page (re-sign / release / priority), countdown + projected cap, Start New League Year wizard, and August 15 preview/run. Phases 1–7 remain in place.
+**Phase 9 status:** Email `sendEmail()` (Gmail or dry-run), in-app notification bell, violation open/resolve emails, trade/expiring/discrepancy triggers, and commissioner violations list. Phases 1–8 remain in place.
 
 ---
 
@@ -115,8 +115,9 @@ In the Supabase dashboard, run **both** migration files in order (New query → 
 
 1. `supabase/migrations/20251209200000_auth_roles.sql` — teams, profiles, claims, RLS  
 2. `supabase/migrations/20251209210000_data_model.sql` — league settings, seasons, players, contracts, dead cap, rookie scale, draft picks, AAV, trades, sync, violations, notifications, audit log (+ RLS)
+3. `supabase/migrations/20260309200000_phase9_notifications.sql` — email preference columns on `profiles`
 
-If you already ran the Phase 2 file, only run the Phase 3 file. Phase 4 does **not** add a new migration (it uses the Phase 3 sync tables).
+If you already ran the Phase 2–3 files, only run any newer migrations you have not applied yet (Phase 9 adds #3).
 
 ### 3.4 Seed local fake data (never the real league)
 
@@ -327,20 +328,56 @@ After the championship, the wizard tries to find the new league ID via `previous
 
 ---
 
-## 9. Folder map
+## 9. How Andrew tests Phase 9 (notifications + violations)
+
+### A. Unit tests (no Gmail required)
+
+```bash
+npm test
+```
+
+Includes preference gating (violations always email), dry-run vs Gmail transport mode, and reminder day math.
+
+### B. Dry-run email (recommended — no real Gmail)
+
+1. Apply migration `20260309200000_phase9_notifications.sql` in Supabase if you have not already.
+2. In `.env.local`, either leave `GMAIL_USER` / `GMAIL_APP_PASSWORD` blank **or** set `EMAIL_DRY_RUN=true`.
+3. `npm run dev` and sign in.
+4. Trigger any of these and watch the **terminal** for `[email:dry-run]` logs (subject, to, body):
+   - Commissioner: edit a contract/dead cap so a team goes over / under the cap → violation open/resolve
+   - Owner: submit a trade for review → commissioner notified
+   - Commissioner: approve/flag a trade → teams notified
+   - Commissioner: Start New League Year / upload AAV / Run August 15 → expiring emails
+   - Sync now with new discrepancies → one batched commissioner email
+5. Open the **bell** in the header → unread badge, mark one / mark all read.
+6. **More → Email notifications** → toggle non-essential prefs; confirm violation note says they cannot be turned off.
+7. **More → Violations** (commissioner) → open + resolved list. Team pages also show a banner when that team has open violations.
+
+### C. Real Gmail (optional)
+
+1. Create a Google App Password for the league Gmail account.
+2. Set `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `SITE_URL`, and `EMAIL_DRY_RUN=false` (or remove it).
+3. Repeat a trigger from section B and confirm the message arrives in the inbox (and spam folder once).
+
+---
+
+## 10. Folder map
 
 ```
 src/
   app/
     api/cron/                    # Protected sync + players routes
-    actions/                     # Auth, claims, sync, settings, contracts, import, AAV, trades, expiring, league-year
+    actions/                     # Auth, claims, sync, settings, contracts, import, AAV, trades, expiring, notifications
     (protected)/                 # Dashboard, teams, players, trades, expiring, transactions, draft picks
-    (protected)/commissioner/    # Settings, contracts, import, AAV, league-year, august-15, sync, claims, trades
+    (protected)/commissioner/    # Settings, contracts, import, AAV, violations, league-year, august-15, sync, claims, trades
     (protected)/audit/           # Read-only audit log
   components/league/             # Cap table, sticky tables, bid helper UI, outlook
   components/expiring/           # Deadline banner, team panel, year wizard, August 15
   components/trades/             # Planner, projection, My Trades, review queue
+  components/notifications/      # Bell + email preference form
   lib/
+    email/                       # sendEmail() + dry-run transport
+    notifications/               # deliverNotifications, kinds, reminders
     league/                      # Cap status, loaders, labels for core pages
     expiring/                    # Expiring loaders, Start New Year, August 15 runners
     trades/                      # Trade loaders + planner props
@@ -358,7 +395,7 @@ vercel.json                      # Daily player DB cron
 
 ---
 
-## 10. Deploy
+## 11. Deploy
 
 Partial (workflow + vercel cron files). Full Vercel go-live checklist stays in the final deployment phase.
 
@@ -366,4 +403,4 @@ Partial (workflow + vercel cron files). Full Vercel go-live checklist stays in t
 
 ## Questions?
 
-If something fails, note the exact page, the command (if any), and the error text. Phase 9 builds notifications (email + in-app bell).
+If something fails, note the exact page, the command (if any), and the error text. Phase 10 is rules page + polish.
