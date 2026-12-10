@@ -24,7 +24,7 @@ Architecture choices made while building. Prefer updating this file over asking 
 | Session refresh        | Next.js 16 `src/proxy.ts` (not deprecated `middleware.ts`) calling `getClaims()`         | Next 16 rename; verifies JWT instead of trusting cookie session    |
 | Public routes          | `/login`, `/signup`, `/forgot-password`, `/update-password`, `/auth/*` only              | Private league site                                                |
 | Unapproved users       | Forced to `/claim` or `/pending`; commissioner may use `/commissioner/*` without a team  | Members need approval; commissioner must approve claims            |
-| Commissioner bootstrap | `COMMISSIONER_EMAIL` env; `ensureProfileForUser` promotes on signup/login (service role) | Locked email `mrossi4099@gmail.com`; env stays out of the database |
+| Commissioner bootstrap | `COMMISSIONER_EMAIL` env (single or comma-separated); `ensureProfileForUser` promotes on signup/login (service role) | Default bootstrap `mrossi4099@gmail.com`; local override for tester; production go-live swaps to Andrew; env stays out of the database |
 | Profile creation       | DB trigger on `auth.users` + app-side ensure/promote                                     | Trigger covers signup; app handles commissioner role               |
 | Team claim             | Sleeper username → pending `team_claims` → commissioner approve/reject                   | Brief flow; one account per team via unique indexes                |
 | Live Sleeper match     | If `SLEEPER_LEAGUE_ID` set, verify username via Sleeper API and upsert team              | Phase 4 sync not ready; claim still works                          |
@@ -149,7 +149,7 @@ Architecture choices made while building. Prefer updating this file over asking 
 | Daily players | Existing `vercel.json` cron `/api/cron/players` at `0 8 * * *` UTC | Brief daily player DB; Vercel injects Bearer when `CRON_SECRET` set |
 | Workflow hardening | Concurrency group, 5m job timeout, HTTP status + body in logs | Easier commissioner debugging without new infra |
 | Email cutover | Document `EMAIL_DRY_RUN` flip in go-live checklist | Phase 9 dry-run stays default until Andrew is ready |
-| Commissioner email | Checklist: swap `COMMISSIONER_EMAIL` to Andrew before go-live | Locked preference; `mrossi4099` was temporary |
+| Commissioner email | Checklist: swap `COMMISSIONER_EMAIL` to Andrew before go-live; local may override to tester email | Locked preference; `mrossi4099` was temporary bootstrap; comma list OK for local only |
 | Domain | Document optional custom domain; `*.vercel.app` OK until name chosen | Decisions: domain still TBD |
 | Prod DB | Dedicated Supabase; never run `phase3_local` seed | Avoid mixing fake seed with live contracts |
 

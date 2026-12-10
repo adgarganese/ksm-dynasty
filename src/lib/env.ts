@@ -18,11 +18,32 @@ export function getSupabaseAnonKey() {
   return requiredPublic("NEXT_PUBLIC_SUPABASE_ANON_KEY");
 }
 
+/** Bootstrap default when COMMISSIONER_EMAIL is unset. */
+export const DEFAULT_COMMISSIONER_EMAIL = "mrossi4099@gmail.com";
+
+/**
+ * Emails that auto-promote to commissioner on signup/login.
+ * `COMMISSIONER_EMAIL` may be a single address or a comma-separated list
+ * (useful for local testing while keeping the bootstrap email).
+ */
+export function getCommissionerEmails(): string[] {
+  const raw = process.env.COMMISSIONER_EMAIL?.trim();
+  const source = raw && raw.length > 0 ? raw : DEFAULT_COMMISSIONER_EMAIL;
+  const emails = source
+    .split(",")
+    .map((email) => email.trim().toLowerCase())
+    .filter((email) => email.length > 0);
+  return emails.length > 0 ? emails : [DEFAULT_COMMISSIONER_EMAIL];
+}
+
+/** Primary commissioner email (first entry). Prefer `isCommissionerEmail` for checks. */
 export function getCommissionerEmail() {
-  return (
-    process.env.COMMISSIONER_EMAIL?.trim().toLowerCase() ||
-    "mrossi4099@gmail.com"
-  );
+  return getCommissionerEmails()[0] ?? DEFAULT_COMMISSIONER_EMAIL;
+}
+
+export function isCommissionerEmail(email: string | null | undefined) {
+  if (!email) return false;
+  return getCommissionerEmails().includes(email.trim().toLowerCase());
 }
 
 export function getSiteUrl() {
