@@ -131,6 +131,30 @@ export type ContractWithPlayer = Contract & {
   > | null;
 };
 
+async function attachPlayersToContracts(
+  rows: Contract[],
+): Promise<ContractWithPlayer[]> {
+  const supabase = await createClient();
+  const playerIds = [...new Set(rows.map((c) => c.player_id))];
+  const { data: players } =
+    playerIds.length > 0
+      ? await supabase
+          .from("players")
+          .select("id, full_name, position, nfl_team, status")
+          .in("id", playerIds)
+      : {
+          data: [] as Pick<
+            Player,
+            "id" | "full_name" | "position" | "nfl_team" | "status"
+          >[],
+        };
+  const byId = new Map((players ?? []).map((p) => [p.id, p]));
+  return rows.map((c) => ({
+    ...c,
+    player: byId.get(c.player_id) ?? null,
+  }));
+}
+
 export async function loadTeamContracts(
   teamId: string,
 ): Promise<ContractWithPlayer[]> {
@@ -141,23 +165,19 @@ export async function loadTeamContracts(
     .eq("team_id", teamId)
     .in("status", ["active", "pending_expiring"])
     .order("salary_cents", { ascending: false });
-  const rows = contracts ?? [];
-  const playerIds = [...new Set(rows.map((c) => c.player_id))];
-  const { data: players } =
-    playerIds.length > 0
-      ? await supabase
-          .from("players")
-          .select("id, full_name, position, nfl_team, status")
-          .in("id", playerIds)
-      : { data: [] as Pick<
-          Player,
-          "id" | "full_name" | "position" | "nfl_team" | "status"
-        >[] };
-  const byId = new Map((players ?? []).map((p) => [p.id, p]));
-  return rows.map((c) => ({
-    ...c,
-    player: byId.get(c.player_id) ?? null,
-  }));
+  return attachPlayersToContracts(contracts ?? []);
+}
+
+export async function loadActiveContractsWithPlayers(): Promise<
+  ContractWithPlayer[]
+> {
+  const supabase = await createClient();
+  const { data: contracts } = await supabase
+    .from("contracts")
+    .select("*")
+    .in("status", ["active", "pending_expiring"])
+    .order("salary_cents", { ascending: false });
+  return attachPlayersToContracts(contracts ?? []);
 }
 
 export async function loadTeamDeadCap(

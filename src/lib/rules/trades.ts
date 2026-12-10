@@ -4,6 +4,8 @@ import type {
   CapSettings,
   ContractInput,
   DeadCapEntry,
+  DraftPickInput,
+  DraftPickMove,
   TeamCapSnapshot,
   TradeAssetMove,
 } from "./types";
@@ -29,6 +31,32 @@ export function applyTradeMoves(
       );
     }
     map.set(move.contractId, moveContractToTeam(existing, move.toTeamId));
+  }
+
+  return Array.from(map.values());
+}
+
+/** Move draft pick current owners; does not create contracts. */
+export function applyDraftPickMoves(
+  picks: readonly DraftPickInput[],
+  moves: readonly DraftPickMove[],
+): DraftPickInput[] {
+  const map = new Map(picks.map((p) => [p.id, { ...p }]));
+
+  for (const move of moves) {
+    const existing = map.get(move.draftPickId);
+    if (!existing) {
+      throw new Error(`Unknown draft pick in trade: ${move.draftPickId}`);
+    }
+    if (existing.currentTeamId !== move.fromTeamId) {
+      throw new Error(
+        `Draft pick ${move.draftPickId} is not owned by team ${move.fromTeamId}`,
+      );
+    }
+    map.set(move.draftPickId, {
+      ...existing,
+      currentTeamId: move.toTeamId,
+    });
   }
 
   return Array.from(map.values());
@@ -72,4 +100,31 @@ export function projectTradeCaps(args: {
       }),
     ),
   }));
+}
+
+/** Post-trade compliance flags for UI (current-season snapshot). */
+export type TradeTeamOutcome = {
+  underCapAfter: boolean;
+  overCapAfter: boolean;
+  overRosterAfter: boolean;
+  overIrAfter: boolean;
+  okBefore: boolean;
+  okAfter: boolean;
+};
+
+export function tradeTeamOutcome(
+  before: TeamCapSnapshot,
+  after: TeamCapSnapshot,
+): TradeTeamOutcome {
+  const overCapAfter = after.overCap;
+  const overRosterAfter = after.overRoster;
+  const overIrAfter = after.overIr;
+  return {
+    underCapAfter: !overCapAfter,
+    overCapAfter,
+    overRosterAfter,
+    overIrAfter,
+    okBefore: !before.overCap && !before.overRoster && !before.overIr,
+    okAfter: !overCapAfter && !overRosterAfter && !overIrAfter,
+  };
 }

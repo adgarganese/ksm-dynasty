@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getCurrentProfile } from "@/lib/auth/profile";
 import { nextExpiringDeadline } from "@/lib/league/deadline";
+import { isCommissionerRole } from "@/lib/auth/permissions";
 import {
   buildTeamCapRows,
   loadLeagueContext,
@@ -21,6 +22,7 @@ import {
 import { transactionTypeLabel } from "@/lib/league/labels";
 import { formatDollarsFromCents, formatLeagueDateTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
+import { countPendingTradeReviews } from "@/lib/trades/load";
 
 export const metadata = {
   title: "Dashboard",
@@ -60,6 +62,10 @@ export default async function DashboardPage() {
         ).length
       : 0;
 
+  const pendingTradeReviews = isCommissionerRole(profile?.role)
+    ? await countPendingTradeReviews()
+    : 0;
+
   const showDeadline = ctx.phase === "OFFSEASON";
   const deadline = showDeadline
     ? nextExpiringDeadline({
@@ -81,7 +87,9 @@ export default async function DashboardPage() {
         }
       />
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:p-6">
-        {(violations.length > 0 || pendingExpiring > 0) && (
+        {(violations.length > 0 ||
+          pendingExpiring > 0 ||
+          pendingTradeReviews > 0) && (
           <section className="space-y-3">
             <h2 className="text-sm font-semibold tracking-tight">Alerts</h2>
             {violations.length > 0 ? (
@@ -118,6 +126,24 @@ export default async function DashboardPage() {
                 <AlertDescription>
                   Re-sign / release choices land in a later phase. Cap math
                   already treats pending contracts as committed.
+                </AlertDescription>
+              </Alert>
+            ) : null}
+            {pendingTradeReviews > 0 ? (
+              <Alert>
+                <AlertTriangle />
+                <AlertTitle>
+                  {pendingTradeReviews} trade
+                  {pendingTradeReviews === 1 ? "" : "s"} awaiting review
+                </AlertTitle>
+                <AlertDescription>
+                  <Link
+                    href="/commissioner/trades"
+                    className="underline-offset-2 hover:underline"
+                  >
+                    Open the Trade Review Queue
+                  </Link>{" "}
+                  to approve or flag for cap compliance.
                 </AlertDescription>
               </Alert>
             ) : null}

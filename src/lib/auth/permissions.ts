@@ -58,3 +58,23 @@ export function canViewAuditLog(
 ) {
   return isApprovedMember(profile);
 }
+
+export function canUseTradeTool(
+  profile: Pick<Profile, "role" | "team_id"> | null,
+) {
+  return isApprovedMember(profile);
+}
+
+/** Owners may submit only when their team is in the scenario; commissioner always. */
+export function canSubmitTradeForReview(
+  profile: Pick<Profile, "role" | "team_id"> | null,
+  teamIds: readonly string[],
+) {
+  if (!profile || !isApprovedMember(profile)) return false;
+  if (isCommissionerRole(profile.role)) return true;
+  return Boolean(profile.team_id && teamIds.includes(profile.team_id));
+}
+
+export function canReviewTrades(profile: Pick<Profile, "role"> | null) {
+  return isCommissionerRole(profile?.role);
+}

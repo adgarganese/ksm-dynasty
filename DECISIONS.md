@@ -92,8 +92,21 @@ Architecture choices made while building. Prefer updating this file over asking 
 | Draft picks | Team×season grid + read-only rookie scale; commissioner edit link | Brief §9.7 |
 | Trade-review alerts | Deferred to Phase 7 (typed table not wired in client types yet) | Avoid half-built queue UI |
 
+## Phase 7 (trade tool)
+
+| Topic | Choice | Why |
+| --- | --- | --- |
+| UI team count | **2–3 teams** hard-capped in planner; schema `team_ids` still open-ended | Locked decisions: ship 2–3 day one |
+| Cap projection | Reuse `projectTradeCaps` on client with serialized contract/dead-cap inputs | Same pure rules as Section 12 tests |
+| Draft picks | Saved as `trade_scenario_assets.draft_pick_id`; show rookie salary/range; ownership move helper in rules | Brief §9.3; picks do not change current cap until drafted |
+| Save / share | `trade_scenarios.share_token` → `/trades/s/[token]` for any approved member | Brief save/share |
+| Submit / review | One pending `trade_reviews` row per scenario; commissioner Approve/Flag with note | Brief §9.3 / §9.9 |
+| Notifications | Insert `notifications` rows via service role on submit/resolve; **no email / bell UI yet** | Phase 9 owns delivery UX |
+| Does not execute | Planner never writes Sleeper; copy reminds owners to complete in Sleeper after approval | Brief §5.7 / out of scope |
+
 ## Deferred (later phases)
 
-- Trade tool, expiring + league year, notifications, Vercel deploy polish
+- Expiring + league year, notifications bell/email, Vercel deploy polish
 - Commissioner role transfer UI
 - Richer player search picker in contract editor
+- Trade UI beyond 3 teams

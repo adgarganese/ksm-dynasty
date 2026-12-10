@@ -2,7 +2,7 @@
 
 Salary-cap companion site for our 12-team Sleeper dynasty league. Sleeper stays the source of truth for rosters and trades; this site adds contracts, the $350 hard cap, dead cap, and commissioner tools.
 
-**Phase 6 status:** Owner-facing core pages — league cap dashboard, team pages with 3-year outlook, players/free agents + bid helper, transactions log, and draft picks / rookie scale. Phases 1–5 (auth, rules, sync, commissioner tools) remain in place.
+**Phase 7 status:** Trade planner (2–3 teams), before/after cap + roster counts, save/share links, My Trades, and commissioner Trade Review Queue. Does **not** execute trades in Sleeper. Phases 1–6 remain in place.
 
 ---
 
@@ -271,19 +271,48 @@ After Phase 5 import sets baseline and you run **Sync now**, confirm dashboard r
 
 ---
 
-## 7. Folder map
+## 7. How Andrew tests Phase 7 (trade tool)
+
+### A. Unit tests
+
+```bash
+npm test
+```
+
+Includes the existing three-team cap projection tests plus draft-pick move / outcome helpers.
+
+### B. Trade planner (local, with Phase 3 seed)
+
+1. Sign in as an approved owner (or commissioner).
+2. Open **Trades** → **New trade** (`/trades/new`).
+3. Confirm you can pick **2 teams** and optionally **Add team** for a third (no fourth).
+4. Tap players / draft picks on each team; set the receiver for each asset.
+5. Check **Before → after**: current + next two seasons, roster/IR counts, over-cap / over-roster warnings.
+6. **Save trade** → copy the share link → open it while signed in as another approved member (`/trades/s/...`).
+7. Confirm it appears under **My Trades**.
+8. **Submit for commissioner review** (your team must be in the trade, unless you are commissioner).
+9. As commissioner: **More → Trade review** (`/commissioner/trades`) → **Approve** or **Flag** with an optional note.
+10. Confirm the dashboard alert for pending reviews (commissioner) and that the scenario shows the review status.
+
+Remember: after approval, owners still complete the trade **in Sleeper**. This site only plans and reviews cap impact.
+
+---
+
+## 8. Folder map
 
 ```
 src/
   app/
     api/cron/                    # Protected sync + players routes
-    actions/                     # Auth, claims, sync, settings, contracts, import, AAV
-    (protected)/                 # Dashboard, teams, players, transactions, draft picks
-    (protected)/commissioner/    # Settings, contracts, rookie scale, import, AAV, sync, claims
+    actions/                     # Auth, claims, sync, settings, contracts, import, AAV, trades
+    (protected)/                 # Dashboard, teams, players, trades, transactions, draft picks
+    (protected)/commissioner/    # Settings, contracts, rookie scale, import, AAV, sync, claims, trades
     (protected)/audit/           # Read-only audit log
   components/league/             # Cap table, sticky tables, bid helper UI, outlook
+  components/trades/             # Planner, projection, My Trades, review queue
   lib/
     league/                      # Cap status, loaders, labels for core pages
+    trades/                      # Trade loaders + planner props
     sleeper/                     # Typed Sleeper client
     sync/                        # League sync engine
     rules/                       # Pure salary-cap rules engine
@@ -298,7 +327,7 @@ vercel.json                      # Daily player DB cron
 
 ---
 
-## 8. Deploy
+## 9. Deploy
 
 Partial (workflow + vercel cron files). Full Vercel go-live checklist stays in the final deployment phase.
 
@@ -306,4 +335,4 @@ Partial (workflow + vercel cron files). Full Vercel go-live checklist stays in t
 
 ## Questions?
 
-If something fails, note the exact page, the command (if any), and the error text. Phase 7 builds the trade tool.
+If something fails, note the exact page, the command (if any), and the error text. Phase 8 builds expiring contracts + Start New League Year.

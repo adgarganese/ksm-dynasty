@@ -245,6 +245,52 @@ export type AavValue = {
   created_at: string;
 };
 
+export type TradeScenario = {
+  id: string;
+  created_by: string;
+  title: string | null;
+  share_token: string;
+  team_ids: string[];
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type TradeScenarioAsset = {
+  id: string;
+  scenario_id: string;
+  from_team_id: string;
+  to_team_id: string;
+  contract_id: string | null;
+  draft_pick_id: string | null;
+  created_at: string;
+};
+
+export type TradeReview = {
+  id: string;
+  scenario_id: string;
+  submitted_by: string;
+  status: TradeReviewStatus;
+  commissioner_note: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Notification = {
+  id: string;
+  user_id: string;
+  kind: string;
+  title: string;
+  body: string | null;
+  href: string | null;
+  read_at: string | null;
+  email_sent_at: string | null;
+  payload: Json | null;
+  created_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -407,6 +453,53 @@ export type Database = {
         > &
           Partial<AavValue>;
         Update: Partial<AavValue>;
+        Relationships: [];
+      };
+      trade_scenarios: {
+        Row: TradeScenario;
+        Insert: Pick<TradeScenario, "created_by" | "team_ids"> &
+          Partial<TradeScenario>;
+        Update: Partial<Omit<TradeScenario, "id">>;
+        Relationships: [];
+      };
+      trade_scenario_assets: {
+        Row: TradeScenarioAsset;
+        Insert: Pick<
+          TradeScenarioAsset,
+          "scenario_id" | "from_team_id" | "to_team_id"
+        > &
+          Partial<TradeScenarioAsset>;
+        Update: Partial<TradeScenarioAsset>;
+        Relationships: [
+          {
+            foreignKeyName: "trade_scenario_assets_scenario_id_fkey";
+            columns: ["scenario_id"];
+            isOneToOne: false;
+            referencedRelation: "trade_scenarios";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      trade_reviews: {
+        Row: TradeReview;
+        Insert: Pick<TradeReview, "scenario_id" | "submitted_by"> &
+          Partial<TradeReview>;
+        Update: Partial<TradeReview>;
+        Relationships: [
+          {
+            foreignKeyName: "trade_reviews_scenario_id_fkey";
+            columns: ["scenario_id"];
+            isOneToOne: false;
+            referencedRelation: "trade_scenarios";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      notifications: {
+        Row: Notification;
+        Insert: Pick<Notification, "user_id" | "kind" | "title"> &
+          Partial<Notification>;
+        Update: Partial<Notification>;
         Relationships: [];
       };
     };
