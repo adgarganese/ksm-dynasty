@@ -2,7 +2,7 @@
 
 Salary-cap companion site for our 12-team Sleeper dynasty league. Sleeper stays the source of truth for rosters and trades; this site adds contracts, the $350 hard cap, dead cap, and commissioner tools.
 
-**Phase 4 status:** Sleeper sync (player DB, league/users/rosters, idempotent transactions with baseline gate, traded picks, rookie drafts, discrepancy queue, sync history), protected cron routes, GitHub Actions workflow, Vercel daily player cron, and commissioner **Sync now**.
+**Phase 5 status:** Commissioner tools part 1 — league settings, contract + dead-cap editor, rookie scale, contracts spreadsheet import (column mapping + dry run + baseline), AAV CSV upload, and audit log. Phase 4 Sleeper sync remains in place.
 
 ---
 
@@ -152,7 +152,7 @@ Includes Phase 3 rules tests plus sync helpers (reconcile, last-synced labels, c
 8. In Supabase Table Editor, spot-check:
    - `teams` have `sleeper_roster_id` / names / avatars from Sleeper
    - `sync_runs` has a `success` row with counts
-   - `transactions_processed` may list IDs with `ignored_reason = awaiting_baseline` until Phase 5 import sets the baseline
+   - `transactions_processed` may list IDs with `ignored_reason = awaiting_baseline` until the contracts import sets the baseline
    - `discrepancies` may list rostered players without contracts (expected before import)
 9. Optional: click **Refresh player DB** and confirm `players` fills with NFL QB/RB/WR/TE rows.
 
@@ -189,33 +189,85 @@ curl -X POST http://localhost:3000/api/cron/players \
 
 ---
 
-## 5. Folder map
+## 5. How Andrew tests Phase 5 (commissioner tools)
+
+### A. Unit tests
+
+```bash
+npm test
+```
+
+Includes rules, sync helpers, and import/AAV matching + dry-run cases.
+
+### B. Commissioner screens (local)
+
+1. Finish Phase 2–4 setup (migrations, seed optional, env, sign in as commissioner).
+2. Prefer running **Refresh player DB** once so player matching has real Sleeper names (seed names work for local-only demos).
+3. `npm run dev` → sign in as commissioner → **More**.
+
+| Tool | Path | What to try |
+| --- | --- | --- |
+| League settings | `/commissioner/settings` | Change a value, add an audit note, save. Confirm `league_settings` + `audit_log` rows. |
+| Rookie scale | `/commissioner/rookie-scale` | Enter a few pick salaries (leave others blank). Warning stays until all slots are filled. |
+| Contract editor | `/commissioner/contracts` | Click a row to edit, or add a contract with a known player id. Add/remove a dead-cap entry. Every write needs a note. |
+| Import contracts | `/commissioner/import` | See section C below. |
+| AAV upload | `/commissioner/aav` | Upload a small FantasyPros-style CSV; map columns; confirm. |
+| Audit log | `/audit` | Any member can read; confirm your notes appear. |
+
+### C. Contracts spreadsheet import (when you are ready to upload the real file)
+
+**Now is the right time to upload the league contracts spreadsheet** (export to CSV). Column headers can be anything — the mapping screen is built for that.
+
+1. Open **More → Import contracts**.
+2. Upload the CSV.
+3. Map columns: Player, Team/Owner, Salary, and either Contract year (1–3) or Final season. Optional: acquisition type, position, NFL team.
+4. Click **Dry run**. Fix any blocked rows with player-id / team overrides.
+5. Review Sleeper cross-check warnings (rostered with no salary / import not on roster) if a league ID is set and you have synced.
+6. Set the **baseline timestamp** (defaults to now) and an audit note.
+7. Click **Confirm import + set baseline**.
+8. Spot-check: new `contracts`, `league_settings.baseline_timestamp` set, `audit_log` entry.
+9. Run **Sync now** again — new Sleeper transactions after the baseline can create salaries; older ones stay ignored.
+
+Until you confirm import, keep using seed/demo contracts only.
+
+### D. AAV CSV
+
+1. Download/export FantasyPros average auction values for a **$350** budget (do not scrape).
+2. **More → AAV upload** → map Player + Value (Position/Team help matching).
+3. Review matches → confirm. History appears at the top of the page.
+
+---
+
+## 6. Folder map
 
 ```
 src/
   app/
-    api/cron/          # Protected sync + players routes
-    actions/sync.ts    # Commissioner Sync now
-    (protected)/commissioner/sync/
+    api/cron/                    # Protected sync + players routes
+    actions/                     # Auth, claims, sync, settings, contracts, import, AAV
+    (protected)/commissioner/    # Settings, contracts, rookie scale, import, AAV, sync, claims
+    (protected)/audit/           # Read-only audit log
   lib/
-    sleeper/           # Typed Sleeper client (docs-verified fields)
-    sync/              # League sync engine, reconcile, violations
-    rules/             # Pure salary-cap rules engine
+    sleeper/                     # Typed Sleeper client
+    sync/                        # League sync engine
+    rules/                       # Pure salary-cap rules engine
+    import/                      # CSV parse, player/team match, dry-run builders
+    audit/                       # Audit log writer
 supabase/
-  migrations/          # SQL migrations (run in order)
+  migrations/                    # SQL migrations (run in order)
   seed/phase3_local.sql
 .github/workflows/sync.yml
-vercel.json            # Daily player DB cron
+vercel.json                      # Daily player DB cron
 ```
 
 ---
 
-## 6. Deploy
+## 7. Deploy
 
-Partial in Phase 4 (workflow + vercel cron files). Full Vercel go-live checklist stays in the final deployment phase.
+Partial (workflow + vercel cron files). Full Vercel go-live checklist stays in the final deployment phase.
 
 ---
 
 ## Questions?
 
-If something fails, note the exact page, the command (if any), and the error text. Phase 5 adds commissioner settings, contract editor, rookie scale entry, and spreadsheet import (which sets the sync baseline).
+If something fails, note the exact page, the command (if any), and the error text. Phase 6 builds the owner-facing cap dashboard, team pages, players list, and transactions log.

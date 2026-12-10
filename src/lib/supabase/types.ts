@@ -226,6 +226,25 @@ export type AuditLog = {
   created_at: string;
 };
 
+export type AavUpload = {
+  id: string;
+  season: number;
+  uploaded_by: string | null;
+  file_name: string | null;
+  row_count: number | null;
+  notes: string | null;
+  created_at: string;
+};
+
+export type AavValue = {
+  id: string;
+  season: number;
+  player_id: string;
+  value_cents: number;
+  upload_id: string;
+  created_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -372,6 +391,22 @@ export type Database = {
         Row: AuditLog;
         Insert: Pick<AuditLog, "action" | "entity_type"> & Partial<AuditLog>;
         Update: Partial<AuditLog>;
+        Relationships: [];
+      };
+      aav_uploads: {
+        Row: AavUpload;
+        Insert: Pick<AavUpload, "season"> & Partial<AavUpload>;
+        Update: Partial<AavUpload>;
+        Relationships: [];
+      };
+      aav_values: {
+        Row: AavValue;
+        Insert: Pick<
+          AavValue,
+          "season" | "player_id" | "value_cents" | "upload_id"
+        > &
+          Partial<AavValue>;
+        Update: Partial<AavValue>;
         Relationships: [];
       };
     };

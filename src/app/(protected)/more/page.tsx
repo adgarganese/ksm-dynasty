@@ -36,15 +36,39 @@ export default async function MorePage() {
           ) : null}
         </section>
 
+        <section className="border-border bg-card space-y-3 rounded-xl border p-5">
+          <h2 className="text-sm font-semibold">League</h2>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline">
+              <Link href="/audit">Audit log</Link>
+            </Button>
+          </div>
+        </section>
+
         {profile?.role === "commissioner" ? (
           <section className="border-border bg-card space-y-3 rounded-xl border p-5">
             <h2 className="text-sm font-semibold">Commissioner</h2>
             <p className="text-muted-foreground text-sm">
-              Approve team claims and run Sleeper sync. Settings, contract
-              editor, and imports arrive in Phase 5.
+              Settings, contracts, rookie scale, spreadsheet import, AAV upload,
+              sync, and claims.
             </p>
             <div className="flex flex-wrap gap-2">
               <Button asChild>
+                <Link href="/commissioner/settings">League settings</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/commissioner/contracts">Contract editor</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/commissioner/rookie-scale">Rookie scale</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/commissioner/import">Import contracts</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/commissioner/aav">AAV upload</Link>
+              </Button>
+              <Button asChild variant="outline">
                 <Link href="/commissioner/sync">Sleeper sync</Link>
               </Button>
               <Button asChild variant="outline">
@@ -55,8 +79,7 @@ export default async function MorePage() {
         ) : (
           <section className="border-border bg-card rounded-xl border p-5">
             <p className="text-muted-foreground text-sm">
-              League rules, settings, audit log, and commissioner queues will
-              appear here as later phases ship.
+              League rules and more tools will appear here as later phases ship.
             </p>
           </section>
         )}

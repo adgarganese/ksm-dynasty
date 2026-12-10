@@ -32,3 +32,29 @@ export const phase2Permissions = {
 export function canRunManualSync(profile: Pick<Profile, "role"> | null) {
   return isCommissionerRole(profile?.role);
 }
+
+export function canEditLeagueSettings(profile: Pick<Profile, "role"> | null) {
+  return isCommissionerRole(profile?.role);
+}
+
+export function canEditContracts(profile: Pick<Profile, "role"> | null) {
+  return isCommissionerRole(profile?.role);
+}
+
+export function canEditRookieScale(profile: Pick<Profile, "role"> | null) {
+  return isCommissionerRole(profile?.role);
+}
+
+export function canImportContracts(profile: Pick<Profile, "role"> | null) {
+  return isCommissionerRole(profile?.role);
+}
+
+export function canUploadAav(profile: Pick<Profile, "role"> | null) {
+  return isCommissionerRole(profile?.role);
+}
+
+export function canViewAuditLog(
+  profile: Pick<Profile, "role" | "team_id"> | null,
+) {
+  return isApprovedMember(profile);
+}
